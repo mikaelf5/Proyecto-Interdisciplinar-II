@@ -35,11 +35,11 @@ from apps.reservas.dominio.excepciones import HorarioOcupado
 CLAVE = "demo1234"
 CUENTAS = [
     # correo, nombres, dni, roles, es_superusuario, perfil (tipo) o None
-    ("admin@demo.pe", "Adriana Administradora", "79000000", [RolSistema.ADMINISTRADOR], True, None),
-    ("encargado@demo.pe", "Elena Encargada", "79000001", [RolSistema.ENCARGADO], False, None),
-    ("supervisor@demo.pe", "Sergio Supervisor", "79000004", [RolSistema.SUPERVISOR], False, None),
-    ("ana@demo.pe", "Ana Alumna", "79000002", [RolSistema.SOLICITANTE], False, TipoUsuario.ALUMNO),
-    ("diego@demo.pe", "Diego Docente", "79000003", [RolSistema.SOLICITANTE], False, TipoUsuario.DOCENTE),
+    ("admin@unsa.edu.pe", "Adriana Administradora", "79000000", [RolSistema.ADMINISTRADOR], True, None),
+    ("encargado@unsa.edu.pe", "Elena Encargada", "79000001", [RolSistema.ENCARGADO], False, None),
+    ("supervisor@unsa.edu.pe", "Sergio Supervisor", "79000004", [RolSistema.SUPERVISOR], False, None),
+    ("ana@unsa.edu.pe", "Ana Alumna", "79000002", [RolSistema.SOLICITANTE], False, TipoUsuario.ALUMNO),
+    ("diego@unsa.edu.pe", "Diego Docente", "79000003", [RolSistema.SOLICITANTE], False, TipoUsuario.DOCENTE),
 ]
 
 # Políticas: (categoría, tipo de usuario) → duración máx. (horas), renovaciones, antelación máx. (días),
@@ -70,18 +70,18 @@ class Command(BaseCommand):
 
         catalogo = CatalogoServicioAplicacion()
         self._politicas(catalogo)
-        self._reservas(catalogo, cuentas["ana@demo.pe"], cuentas["diego@demo.pe"])
+        self._reservas(catalogo, cuentas["ana@unsa.edu.pe"], cuentas["diego@unsa.edu.pe"])
 
         notificaciones = NotificacionServicioAplicacion()
-        for correo in ("ana@demo.pe", "diego@demo.pe"):
+        for correo in ("ana@unsa.edu.pe", "diego@unsa.edu.pe"):
             cuenta = cuentas[correo]
             if not notificaciones.mis_notificaciones(cuenta.id):
                 notificaciones.enviar(cuenta.id, TipoNotificacion.DISPONIBILIDAD_RESERVA,
                                       "¡Bienvenido/a! Aquí verás los avisos de tus reservas y préstamos.")
 
         self.stdout.write(self.style.SUCCESS(
-            "Demo lista. Solicitante: ana@demo.pe · Encargado: encargado@demo.pe · "
-            "Supervisor: supervisor@demo.pe · Admin: admin@demo.pe (clave demo1234)"))
+            "Demo lista. Solicitante: ana@unsa.edu.pe · Encargado: encargado@unsa.edu.pe · "
+            "Supervisor: supervisor@unsa.edu.pe · Admin: admin@unsa.edu.pe (clave demo1234)"))
 
     def _cuenta(self, correo, nombres, dni, roles, es_super, tipo_perfil):
         Cuenta = get_user_model()

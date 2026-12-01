@@ -834,8 +834,8 @@ class DevolucionesMuestraVencidosTest(TestCase):
         from apps.common.choices import RolSistema
 
         Cuenta = get_user_model()
-        enc = Cuenta.objects.create_user("enc@t.pe", "Encargado", "1", "x", roles=[RolSistema.ENCARGADO])
-        ana = Cuenta.objects.create_user("ana@t.pe", "Ana", "2", "x", roles=[RolSistema.SOLICITANTE])
+        enc = Cuenta.objects.create_user("enc@unsa.edu.pe", "Encargado", "1", "x", roles=[RolSistema.ENCARGADO])
+        ana = Cuenta.objects.create_user("ana@unsa.edu.pe", "Ana", "2", "x", roles=[RolSistema.SOLICITANTE])
         catalogo = CatalogoServicioAplicacion()
         cat = catalogo.crear_categoria("Libros")
         item = catalogo.registrar_item(NuevoItemDTO(codigo="LIB-V", categoria_id=cat.id))

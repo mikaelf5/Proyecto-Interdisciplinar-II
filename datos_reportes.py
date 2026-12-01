@@ -33,10 +33,10 @@ if not settings.DEBUG:
 MOTIVO_DANIO = "Carcasa rajada, detectada al revisarlo en la devolución"
 
 U = get_user_model()
-admin = U.objects.get(correo="admin@demo.pe")
-enc = U.objects.get(correo="encargado@demo.pe")
-ana = U.objects.get(correo="ana@demo.pe")
-diego = U.objects.get(correo="diego@demo.pe")
+admin = U.objects.get(correo="admin@unsa.edu.pe")
+enc = U.objects.get(correo="encargado@unsa.edu.pe")
+ana = U.objects.get(correo="ana@unsa.edu.pe")
+diego = U.objects.get(correo="diego@unsa.edu.pe")
 # Pedro no se usa: su cuenta aún no está habilitada, así que no puede tener préstamos.
 i = list(Item.objects.order_by("codigo")[:6])
 if len(i) < 6:

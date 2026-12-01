@@ -18,6 +18,7 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.common.choices import EtiquetaEstado, RolSistema, TipoUsuario
@@ -26,6 +27,7 @@ from apps.common.models import BaseModel
 from .excepciones import ActaYaFirmada, RolInvalido, SolicitudYaRevisada
 from .hasher import IPasswordHasher
 from .validadores import (
+    DOMINIO_INSTITUCIONAL,
     validar_celular,
     validar_correo_institucional,
     validar_cui,
@@ -67,7 +69,9 @@ class Cuenta(AbstractBaseUser, PermissionsMixin, BaseModel):
     nombres = models.CharField(max_length=150)
     dni = models.CharField("DNI", max_length=15, unique=True, validators=[validar_dni])
     # --- VO Contacto embebido ---
-    correo = models.EmailField("correo", unique=True)
+    # Solo correos @unsa.edu.pe: el validador lo aplican los formularios (también
+    # /admin/ y createsuperuser); save() y la restricción de la BD cubren el resto.
+    correo = models.EmailField("correo", unique=True, validators=[validar_correo_institucional])
     celular = models.CharField(max_length=20, blank=True, validators=[validar_celular])
     direccion = models.CharField("dirección", max_length=255, blank=True)
     # --- roles del dominio (conjunto) ---
@@ -98,9 +102,30 @@ class Cuenta(AbstractBaseUser, PermissionsMixin, BaseModel):
         verbose_name = "cuenta"
         verbose_name_plural = "cuentas"
         ordering = ["correo"]
+        constraints = [
+            # Última barrera: ni un UPDATE directo puede dejar un correo externo.
+            models.CheckConstraint(
+                condition=models.Q(correo__iendswith=DOMINIO_INSTITUCIONAL),
+                name="cuenta_correo_institucional",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.nombres} <{self.correo}>"
+
+    def save(self, *args, **kwargs):
+        """Regla del dominio: no se guarda una cuenta sin correo institucional.
+
+        Los validadores del campo solo corren en formularios; esto cubre lo demás
+        (create_user, seeds, `manage.py shell`).
+        """
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "correo" in update_fields:
+            try:
+                validar_correo_institucional(self.correo)
+            except ValidationError as error:
+                raise ValidationError({"correo": error.messages}) from None
+        super().save(*args, **kwargs)
 
     # ---------- Métodos del dominio ----------
     def tiene_rol(self, rol):

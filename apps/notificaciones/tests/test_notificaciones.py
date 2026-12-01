@@ -22,11 +22,11 @@ class EmisorFalso(IEmisorNotificacion):
 
 class NotificacionServicioTests(TestCase):
     def test_enviar_por_correo_real(self):
-        cuenta = get_user_model().objects.create_user("ana@demo.pe", "Ana", "1", "x")
+        cuenta = get_user_model().objects.create_user("ana@unsa.edu.pe", "Ana", "1", "x")
         dto = NotificacionServicioAplicacion().enviar(cuenta.id, TipoNotificacion.ALERTA_ATRASO, "Venció")
         self.assertIsNotNone(dto.fecha_envio)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["ana@demo.pe"])
+        self.assertEqual(mail.outbox[0].to, ["ana@unsa.edu.pe"])
 
     def test_sin_correo_queda_registrada_sin_enviar(self):
         dto = NotificacionServicioAplicacion().enviar(uuid.uuid4(), TipoNotificacion.ALERTA_ATRASO, "x")

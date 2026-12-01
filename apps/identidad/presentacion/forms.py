@@ -74,7 +74,10 @@ class RegistroCuentaForm(_PerfilCampos):
                               widget=forms.TextInput(attrs=CONTROL))
     dni = forms.CharField(label="DNI", max_length=8, validators=[validar_dni],
                           widget=forms.TextInput(attrs={**CONTROL, "inputmode": "numeric"}))
-    correo = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs=CONTROL))
+    correo = forms.EmailField(
+        label="Correo institucional", validators=[validar_correo_institucional],
+        widget=forms.EmailInput(attrs={**CONTROL, "placeholder": "usuario@unsa.edu.pe"}),
+    )
     celular = forms.CharField(label="Celular", max_length=9, required=False,
                               validators=[validar_celular],
                               widget=forms.TextInput(attrs={**CONTROL, "inputmode": "numeric"}))

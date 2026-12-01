@@ -18,7 +18,7 @@ from apps.sanciones.tests.helpers import crear_cuenta, crear_item, crear_prestam
 
 class RevisarVencimientosTests(TestCase):
     def setUp(self):
-        self.ana = crear_cuenta("ana@demo.pe", "Ana Alumna", roles=[RolSistema.SOLICITANTE])
+        self.ana = crear_cuenta("ana@unsa.edu.pe", "Ana Alumna", roles=[RolSistema.SOLICITANTE])
         self.item = crear_item("EQP-001", "Laptop")
         self.ahora = timezone.now()
 
@@ -35,7 +35,7 @@ class RevisarVencimientosTests(TestCase):
         self.assertIn(f"#{str(p.id)[:8]}", n.mensaje)
         self.assertIn("EQP-001", n.mensaje)
         self.assertEqual(len(mail.outbox), 1)                      # se mandó el correo
-        self.assertEqual(mail.outbox[0].to, ["ana@demo.pe"])
+        self.assertEqual(mail.outbox[0].to, ["ana@unsa.edu.pe"])
         # segunda ejecución: no repite el aviso
         r2 = revisor_vencimientos().revisar()
         self.assertEqual((r2.recordatorios, r2.vencidos), (0, 0))
