@@ -5,8 +5,7 @@ Uso:
     python manage.py seed_cuentas
 
 Se puede correr varias veces: si la cuenta ya existe, la deja como al inicio
-(contraseña, roles, activa, perfil). Usa los mismos correos y DNI que
-`seed_demo` de Catálogo, así ambos comandos conviven sin duplicar nada.
+(contraseña, roles, activa, perfil).
 
 Las cuentas nuevas se crean con el caso de uso `registrar_cuenta`, igual que
 desde la pantalla «Registrar usuario» (acta + consentimiento incluidos).
@@ -68,7 +67,7 @@ class Command(BaseCommand):
         cuenta.set_password(CLAVE_DEMO)
         cuenta.roles = list(roles)
         cuenta.is_active = True
-        cuenta.is_superuser = False  # así la demo muestra los permisos POR ROL (seed_demo lo hace superusuario)
+        cuenta.is_superuser = False  # así la demo muestra los permisos POR ROL
         cuenta.sincronizar_acceso_panel()
         if not cuenta.dio_consentimiento():
             cuenta.registrar_consentimiento(VERSION_CONSENTIMIENTO, timezone.now())

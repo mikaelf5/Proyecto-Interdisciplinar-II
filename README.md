@@ -248,14 +248,14 @@ Crea la base de datos `prestamos` en pgAdmin (o con `CREATE DATABASE prestamos;`
 ```bash
 # 5. Tablas y datos de demostración
 python manage.py migrate
-python manage.py seed_demo
-python manage.py seed_unsa        # usuarios del curso: los mismos datos para todo el equipo
+python manage.py seed_entrega     # usuarios del curso (seed_unsa), catálogo, políticas y préstamos
+python manage.py seed_cuentas     # opcional: una cuenta de prueba por rol
 
 # 6. ¡Listo!
 python manage.py runserver
 ```
 
-Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña **`demo1234`**):
+Abre **http://127.0.0.1:8000** e ingresa con cualquier cuenta del curso (contraseña **`unsa2026`**, ver abajo) o, si corriste `seed_cuentas`, con una de estas (contraseña **`demo1234`**):
 
 | Rol | Correo | Para probar |
 |:--|:--|:--|
@@ -286,7 +286,7 @@ python manage.py seed_unsa
 - **Contraseña de todos:** `unsa2026`
 - **Correo:** primera letra del primer nombre + apellido paterno + primera letra del apellido materno, en minúsculas, sin tildes ni espacios. Ej.: *Natalie Marleny Lazo Paxi* → `nlazop@unsa.edu.pe`
 - **DNI, CUI, celular y dirección son inventados.** Todos los perfiles quedan habilitados y con el acta firmada.
-- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de demo (`admin@`, `ana@`, … de `seed_demo`).
+- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de prueba de `seed_cuentas` (`admin@`, `ana@`, …).
 - Para agregar o cambiar a alguien, se edita el archivo, se sube al repo y **todos** vuelven a correr `python manage.py seed_unsa`.
 
 <details>
@@ -359,6 +359,7 @@ python manage.py seed_unsa
 
 | Comando | Qué hace |
 |:--|:--|
+| `python manage.py seed_entrega` | Datos de la revisión: cuentas del curso, 20 ítems, políticas y préstamos de hoy |
 | `python manage.py seed_catalogo --limpiar` | Vuelve a cargar solo el catálogo de ejemplo |
 | `python manage.py seed_cuentas` | Restablece las cuentas de demostración |
 | `python manage.py seed_unsa` | Carga o restablece los usuarios del curso (mismos datos para todos) |
