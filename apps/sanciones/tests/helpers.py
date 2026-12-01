@@ -12,7 +12,7 @@ from apps.common.choices import EstadoPrestamo, RolSistema, TipoGarantia
 
 
 def crear_cuenta(correo=None, nombres="Persona", roles=(RolSistema.ADMINISTRADOR,)):
-    correo = correo or f"{uuid.uuid4().hex[:8]}@demo.pe"
+    correo = correo or f"{uuid.uuid4().hex[:8]}@unsa.edu.pe"
     dni = str(uuid.uuid4().int)[:8]
     return get_user_model().objects.create_user(correo, nombres, dni, "clave123", roles=list(roles))
 

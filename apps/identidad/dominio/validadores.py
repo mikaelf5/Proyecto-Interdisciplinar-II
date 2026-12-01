@@ -26,16 +26,28 @@ def error_de(validador, valor):
     return None
 
 
-# ---------- Registro por autoservicio ----------
+# ---------- Correo institucional (regla del dominio) ----------
+# Requisito: TODA cuenta usa un correo que termina en @unsa.edu.pe. Se aplica en
+# el modelo Cuenta (admin, seeds, shell), en los servicios y en los formularios.
 DOMINIO_INSTITUCIONAL = "@unsa.edu.pe"
+
+
+def es_correo_institucional(correo):
+    """`algo@unsa.edu.pe` (sin importar mayúsculas). Rechaza `x@gmail.com`,
+    `x@unsa.edu.pe.com`, subdominios (`x@alumnos.unsa.edu.pe`) y `@unsa.edu.pe` solo."""
+    usuario, arroba, dominio = (correo or "").strip().rpartition("@")
+    return bool(arroba and usuario) and f"@{dominio.lower()}" == DOMINIO_INSTITUCIONAL
 
 
 def validar_correo_institucional(correo):
     """Solo se aceptan correos que terminan en @unsa.edu.pe (requisito del sistema)."""
     from django.core.exceptions import ValidationError
 
-    if not (correo or "").strip().lower().endswith(DOMINIO_INSTITUCIONAL):
-        raise ValidationError(f"Usa tu correo institucional (termina en {DOMINIO_INSTITUCIONAL}).")
+    if not es_correo_institucional(correo):
+        raise ValidationError(
+            f"Usa tu correo institucional (termina en {DOMINIO_INSTITUCIONAL}).",
+            code="correo_no_institucional",
+        )
 
 
 EXTENSIONES_DOCUMENTO = ("pdf", "jpg", "jpeg", "png")

@@ -259,12 +259,12 @@ Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña *
 
 | Rol | Correo | Para probar |
 |:--|:--|:--|
-| Administrador | `admin@demo.pe` | Cuentas, políticas, reportes y `/admin/` |
-| Encargado | `encargado@demo.pe` | Entregas y devoluciones |
-| Supervisor | `supervisor@demo.pe` | Bandeja de aprobación |
-| Solicitante | `ana@demo.pe` | Catálogo y reservas (alumna) |
-| Solicitante | `diego@demo.pe` | Catálogo y reservas (docente) |
-| Solicitante | `pedro@demo.pe` | Cuenta aún sin validar |
+| Administrador | `admin@unsa.edu.pe` | Cuentas, políticas, reportes y `/admin/` |
+| Encargado | `encargado@unsa.edu.pe` | Entregas y devoluciones |
+| Supervisor | `supervisor@unsa.edu.pe` | Bandeja de aprobación |
+| Solicitante | `ana@unsa.edu.pe` | Catálogo y reservas (alumna) |
+| Solicitante | `diego@unsa.edu.pe` | Catálogo y reservas (docente) |
+| Solicitante | `pedro@unsa.edu.pe` | Cuenta aún sin validar |
 
 > [!NOTE]
 > En desarrollo los correos no se envían: aparecen en la consola donde corre `runserver`.
@@ -286,7 +286,7 @@ python manage.py seed_unsa
 - **Contraseña de todos:** `unsa2026`
 - **Correo:** primera letra del primer nombre + apellido paterno + primera letra del apellido materno, en minúsculas, sin tildes ni espacios. Ej.: *Natalie Marleny Lazo Paxi* → `nlazop@unsa.edu.pe`
 - **DNI, CUI, celular y dirección son inventados.** Todos los perfiles quedan habilitados y con el acta firmada.
-- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas `@demo.pe`.
+- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de demo (`admin@`, `ana@`, … de `seed_demo`).
 - Para agregar o cambiar a alguien, se edita el archivo, se sube al repo y **todos** vuelven a correr `python manage.py seed_unsa`.
 
 <details>

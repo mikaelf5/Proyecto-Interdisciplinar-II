@@ -9,7 +9,9 @@ import os
 from datetime import date, timedelta
 
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -378,6 +380,40 @@ class MenuPorRolTests(TestCase):
         self.assertNotIn("Mis reservas", html)
 
 
+class CorreoInstitucionalTests(TestCase):
+    """Requisito: TODA cuenta usa correo @unsa.edu.pe, entre por donde entre."""
+
+    def test_registro_del_administrador(self):
+        self.client.force_login(crear("admin@unsa.edu.pe", "70000000", [RolSistema.ADMINISTRADOR]))
+        for correo in ("luis@gmail.com", "luis@demo.pe", "luis@unsa.edu.pe.com"):
+            respuesta = self.client.post(reverse("identidad:registrar"), datos_registro(correo=correo))
+            self.assertContains(respuesta, "@unsa.edu.pe", msg_prefix=correo)
+            self.assertFalse(Cuenta.objects.filter(correo=correo).exists())
+
+    def test_panel_admin(self):
+        from apps.identidad.admin import CuentaCreationForm
+        form = CuentaCreationForm(data={"correo": "x@gmail.com", "nombres": "X", "dni": "71111111",
+                                        "password1": "Clave-Segura-1", "password2": "Clave-Segura-1"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("correo", form.errors)
+
+    def test_create_user_seeds_y_shell(self):
+        with self.assertRaises(ValidationError):
+            Cuenta.objects.create_user("admin@demo.pe", "Admin", "71111111", "x")
+        with self.assertRaises(ValidationError):
+            Cuenta.objects.create_superuser("root@gmail.com", "Root", "71111112", "x")
+        cuenta = crear("ana@unsa.edu.pe", "71111113", [RolSistema.SOLICITANTE])
+        cuenta.correo = "ana@gmail.com"
+        with self.assertRaises(ValidationError):
+            cuenta.save()
+        self.assertFalse(Cuenta.objects.exclude(correo__iendswith="@unsa.edu.pe").exists())
+
+    def test_la_base_de_datos_tambien_lo_impide(self):
+        cuenta = crear("ana@unsa.edu.pe", "71111113", [RolSistema.SOLICITANTE])
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Cuenta.objects.filter(pk=cuenta.pk).update(correo="ana@gmail.com")
+
+
 class SeedCuentasTests(TestCase):
     def test_crea_una_por_rol_y_se_puede_repetir(self):
         call_command("seed_cuentas", stdout=open(os.devnull, "w"))
@@ -386,12 +422,12 @@ class SeedCuentasTests(TestCase):
         for rol in RolSistema.values:
             self.assertTrue(Cuenta.objects.filter(roles__contains=[rol]).exists(), rol)
         respuesta = self.client.post(reverse("identidad:login"),
-                                     {"correo": "ana@demo.pe", "password": "demo1234"})
+                                     {"correo": "ana@unsa.edu.pe", "password": "demo1234"})
         self.assertRedirects(respuesta, reverse("home"))
-        self.assertTrue(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="ana@demo.pe").pk))
-        self.assertFalse(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="pedro@demo.pe").pk))
+        self.assertTrue(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="ana@unsa.edu.pe").pk))
+        self.assertFalse(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="pedro@unsa.edu.pe").pk))
 
     def test_convive_con_seed_demo(self):
         call_command("seed_cuentas", stdout=open(os.devnull, "w"))
         call_command("seed_demo", stdout=open(os.devnull, "w"))
-        self.assertEqual(Cuenta.objects.filter(correo__endswith="@demo.pe").count(), 6)
+        self.assertEqual(Cuenta.objects.count(), 6)

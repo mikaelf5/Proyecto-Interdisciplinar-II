@@ -322,8 +322,8 @@ class IntegracionTests(TestCase):
             max_renovaciones=1, antelacion_reserva=7, limite_simultaneo_global=2, limite_simultaneo_por_tipo=1,
         ))
         Cuenta = get_user_model()
-        self.ana = Cuenta.objects.create_user("ana@t.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
-        self.sin_perfil = Cuenta.objects.create_user("sp@t.pe", "Sin Perfil", "2", "x")
+        self.ana = Cuenta.objects.create_user("ana@unsa.edu.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
+        self.sin_perfil = Cuenta.objects.create_user("sp@unsa.edu.pe", "Sin Perfil", "2", "x")
         PerfilSolicitante.objects.create(cuenta=self.ana, tipo=TipoUsuario.ALUMNO, habilitado_institucional=True,
                                          acta_version="v1", acta_fecha_firma=LUNES)
         self.s = ReservaServicioAplicacion(reloj=lambda: AHORA)
@@ -342,8 +342,8 @@ class VistasTests(TestCase):
 
     def setUp(self):
         Cuenta = get_user_model()
-        self.ana = Cuenta.objects.create_user("ana@t.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
-        self.sup = Cuenta.objects.create_user("sup@t.pe", "Sergio", "2", "x", roles=[RolSistema.SUPERVISOR])
+        self.ana = Cuenta.objects.create_user("ana@unsa.edu.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
+        self.sup = Cuenta.objects.create_user("sup@unsa.edu.pe", "Sergio", "2", "x", roles=[RolSistema.SUPERVISOR])
         cat = CatalogoServicioAplicacion().crear_categoria("Libros")
         self.libro = CatalogoServicioAplicacion().registrar_item(NuevoItemDTO(codigo="LIB-7", categoria_id=cat.id))
 

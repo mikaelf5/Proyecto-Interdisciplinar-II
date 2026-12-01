@@ -89,8 +89,8 @@ class CatalogoPermisosTests(TestCase):
         from django.contrib.auth import get_user_model
         from apps.common.choices import RolSistema
         Cuenta = get_user_model()
-        self.ana = Cuenta.objects.create_user("ana@t.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
-        self.elena = Cuenta.objects.create_user("elena@t.pe", "Elena", "2", "x", roles=[RolSistema.ENCARGADO])
+        self.ana = Cuenta.objects.create_user("ana@unsa.edu.pe", "Ana", "1", "x", roles=[RolSistema.SOLICITANTE])
+        self.elena = Cuenta.objects.create_user("elena@unsa.edu.pe", "Elena", "2", "x", roles=[RolSistema.ENCARGADO])
         s = CatalogoServicioAplicacion()
         cat = s.crear_categoria("Libros")
         self.item = s.registrar_item(NuevoItemDTO(codigo="LIB-5", categoria_id=cat.id))
@@ -115,8 +115,8 @@ class RegistrarItemVistaTests(TestCase):
         from django.contrib.auth import get_user_model
         from apps.common.choices import RolSistema
         Cuenta = get_user_model()
-        self.admin = Cuenta.objects.create_user("adm@t.pe", "Adm", "1", "x", roles=[RolSistema.ADMINISTRADOR])
-        self.ana = Cuenta.objects.create_user("ana@t.pe", "Ana", "2", "x", roles=[RolSistema.SOLICITANTE])
+        self.admin = Cuenta.objects.create_user("adm@unsa.edu.pe", "Adm", "1", "x", roles=[RolSistema.ADMINISTRADOR])
+        self.ana = Cuenta.objects.create_user("ana@unsa.edu.pe", "Ana", "2", "x", roles=[RolSistema.SOLICITANTE])
         self.cat = CatalogoServicioAplicacion().crear_categoria("Libros", definicion_atributos={
             "titulo": {"tipo": "texto", "requerido": True},
             "anio": {"tipo": "entero", "requerido": False},
@@ -148,8 +148,8 @@ class EditarItemTests(TestCase):
         from django.contrib.auth import get_user_model
         from apps.common.choices import RolSistema
         Cuenta = get_user_model()
-        self.admin = Cuenta.objects.create_user("adm@t.pe", "Adm", "1", "x", roles=[RolSistema.ADMINISTRADOR])
-        self.encargado = Cuenta.objects.create_user("enc@t.pe", "Enc", "2", "x", roles=[RolSistema.ENCARGADO])
+        self.admin = Cuenta.objects.create_user("adm@unsa.edu.pe", "Adm", "1", "x", roles=[RolSistema.ADMINISTRADOR])
+        self.encargado = Cuenta.objects.create_user("enc@unsa.edu.pe", "Enc", "2", "x", roles=[RolSistema.ENCARGADO])
         self.s = CatalogoServicioAplicacion()
         cat = self.s.crear_categoria("Libros", definicion_atributos={
             "titulo": {"tipo": "texto", "requerido": True},

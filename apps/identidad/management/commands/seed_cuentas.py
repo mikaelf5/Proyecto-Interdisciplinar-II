@@ -26,15 +26,15 @@ CLAVE_DEMO = "demo1234"
 
 # correo, nombres, dni, roles, perfil (tipo, cui, habilitado) o None
 CUENTAS_DEMO = [
-    ("admin@demo.pe", "Adriana Administradora", "79000000", [RolSistema.ADMINISTRADOR], None),
-    ("encargado@demo.pe", "Elena Encargada", "79000001", [RolSistema.ENCARGADO], None),
-    ("supervisor@demo.pe", "Sergio Supervisor", "79000004", [RolSistema.SUPERVISOR], None),
-    ("ana@demo.pe", "Ana Alumna", "79000002", [RolSistema.SOLICITANTE],
+    ("admin@unsa.edu.pe", "Adriana Administradora", "79000000", [RolSistema.ADMINISTRADOR], None),
+    ("encargado@unsa.edu.pe", "Elena Encargada", "79000001", [RolSistema.ENCARGADO], None),
+    ("supervisor@unsa.edu.pe", "Sergio Supervisor", "79000004", [RolSistema.SUPERVISOR], None),
+    ("ana@unsa.edu.pe", "Ana Alumna", "79000002", [RolSistema.SOLICITANTE],
      (TipoUsuario.ALUMNO, "20230001", True)),
-    ("diego@demo.pe", "Diego Docente", "79000003", [RolSistema.SOLICITANTE],
+    ("diego@unsa.edu.pe", "Diego Docente", "79000003", [RolSistema.SOLICITANTE],
      (TipoUsuario.DOCENTE, "", True)),
     # Para mostrar RF-B3: registrada pero aún no validada por la escuela.
-    ("pedro@demo.pe", "Pedro Por Validar", "79000005", [RolSistema.SOLICITANTE],
+    ("pedro@unsa.edu.pe", "Pedro Por Validar", "79000005", [RolSistema.SOLICITANTE],
      (TipoUsuario.ALUMNO, "20230002", False)),
 ]
 
