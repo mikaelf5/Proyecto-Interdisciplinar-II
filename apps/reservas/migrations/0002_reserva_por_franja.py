@@ -3,7 +3,7 @@ Reserva pasa a ser "por franja": un día + hora de inicio + hora de fin.
 
 Las reservas antiguas (solo cola, sin fecha ni horas) eran datos de demo y no
 se pueden convertir, así que se borran antes de cambiar la tabla.
-Después de migrar, vuelve a cargar la demo con:  python manage.py seed_demo
+Después de migrar, vuelve a cargar los datos con:  python manage.py seed_entrega
 """
 import datetime
 

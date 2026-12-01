@@ -246,25 +246,26 @@ cp .env.example .env
 Crea la base de datos `prestamos` en pgAdmin (o con `CREATE DATABASE prestamos;`) y continúa:
 
 ```bash
-# 5. Tablas y datos de demostración
+# 5. Tablas y datos de la entrega (usuarios del curso, 20 ítems, políticas y préstamos)
 python manage.py migrate
-python manage.py seed_demo
-python manage.py seed_unsa        # usuarios del curso: los mismos datos para todo el equipo
+python manage.py seed_entrega     # córrelo el día de la revisión, en horario (L-V 08:00–19:00)
 
 # 6. ¡Listo!
 python manage.py runserver
 ```
 
-Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña **`demo1234`**):
+Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña **`unsa2026`**):
 
 | Rol | Correo | Para probar |
 |:--|:--|:--|
-| Administrador | `admin@demo.pe` | Cuentas, políticas, reportes y `/admin/` |
-| Encargado | `encargado@demo.pe` | Entregas y devoluciones |
-| Supervisor | `supervisor@demo.pe` | Bandeja de aprobación |
-| Solicitante | `ana@demo.pe` | Catálogo y reservas (alumna) |
-| Solicitante | `diego@demo.pe` | Catálogo y reservas (docente) |
-| Solicitante | `pedro@demo.pe` | Cuenta aún sin validar |
+| Administrador | `rarguellesf@unsa.edu.pe` | Cuentas, políticas, reportes y `/admin/` |
+| Encargado | `jgutierrezc@unsa.edu.pe` | Entregas y devoluciones |
+| Supervisor | `yyarir@unsa.edu.pe` | Bandeja de aprobación |
+| Solicitante | cualquier alumno, p. ej. `muribez@unsa.edu.pe` | Catálogo y reservas |
+
+> [!IMPORTANT]
+> `seed_entrega` reemplaza las cuentas viejas `@demo.pe` (de seeds antiguos): las borra junto con sus
+> reservas, préstamos y avisos. Para comprobar los datos en pgAdmin usa `docs/sql/datos_de_prueba.sql`.
 
 > [!NOTE]
 > En desarrollo los correos no se envían: aparecen en la consola donde corre `runserver`.
@@ -359,8 +360,7 @@ python manage.py seed_unsa
 
 | Comando | Qué hace |
 |:--|:--|
-| `python manage.py seed_catalogo --limpiar` | Vuelve a cargar solo el catálogo de ejemplo |
-| `python manage.py seed_cuentas` | Restablece las cuentas de demostración |
+| `python manage.py seed_entrega` | Datos de la revisión: usuarios del curso, 20 ítems, políticas, 5 préstamos activos y devueltos |
 | `python manage.py seed_unsa` | Carga o restablece los usuarios del curso (mismos datos para todos) |
 | `python manage.py expirar_reservas` | Expira reservas no recogidas y avanza la lista de espera |
 | `python manage.py revisar_vencimientos` | Avisa préstamos por vencer y marca los vencidos |

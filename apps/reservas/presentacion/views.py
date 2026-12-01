@@ -8,13 +8,11 @@ Mapa rápido (pantalla → URL → vista → servicio):
     Reservar ............ /reservas/item/<id>/reservar/  ReservarView         crear / anotarse_en_espera
     Mis reservas ........ /reservas/mias/                MisReservasView      mis_reservas
     Cancelar ............ /reservas/<id>/cancelar/       CancelarView         cancelar
-    Agenda del ítem ..... /reservas/item/<id>/agenda/    AgendaView           agenda
-    Anular (encargado) .. /reservas/<id>/anular/         AnularView           anular
+    Anular (encargado) .. /reservas/<id>/anular/         AnularView           anular   (botón en el detalle del ítem)
     Bandeja supervisor .. /reservas/supervisor/          BandejaSupervisorView en_espera_supervisor
     Aprobar / Rechazar .. /reservas/<id>/aprobar|rechazar/                    aprobar_supervisor / rechazar_supervisor
 """
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
@@ -24,6 +22,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from apps.common.choices import EstadoReserva, RolSistema
+from apps.common.vistas import nombres_de_cuentas, texto_del_error, tiene_rol
 from apps.identidad.presentacion.permisos import RolRequeridoMixin
 
 from ..aplicacion.dtos import NuevaReservaDTO
@@ -36,19 +35,6 @@ ROLES_GESTION = (RolSistema.ENCARGADO, RolSistema.ADMINISTRADOR)
 
 def _servicio():
     return ReservaServicioAplicacion()
-
-
-def _tiene_rol(usuario, *roles):
-    return usuario.is_authenticated and (usuario.is_superuser or usuario.tiene_algun_rol(*roles))
-
-
-def _errores(error):
-    return " ".join(error.messages) if hasattr(error, "messages") else str(error)
-
-
-def _nombres(cuenta_ids):
-    """{cuenta_id: nombres}, con la API pública de Django (sin entrar al módulo Identidad)."""
-    return {c.pk: c.nombres for c in get_user_model().objects.filter(pk__in=set(cuenta_ids))}
 
 
 def _item_o_none(servicio, item_id):
@@ -170,8 +156,8 @@ class MisReservasView(LoginRequiredMixin, View):
         items = _items_de(servicio, reservas)
         return render(request, "reservas/mis_reservas.html", {
             "filas": [(reserva, items.get(reserva.item_id)) for reserva in reservas],
-            "es_supervisor": _tiene_rol(request.user, RolSistema.SUPERVISOR),
-            "es_gestion": _tiene_rol(request.user, *ROLES_GESTION),
+            "es_supervisor": tiene_rol(request.user, RolSistema.SUPERVISOR),
+            "es_gestion": tiene_rol(request.user, *ROLES_GESTION),
         })
 
 
@@ -183,44 +169,12 @@ class CancelarView(LoginRequiredMixin, View):
             _servicio().cancelar(pk, request.user.id)
             messages.success(request, "Reserva cancelada.")
         except ValidationError as error:
-            messages.error(request, _errores(error))
+            messages.error(request, texto_del_error(error))
         return _volver(request, "reservas:mias")
 
 
-class AgendaView(LoginRequiredMixin, View):
-    """
-    Pantalla: "Agenda" (enlace "Ver agenda" del detalle del ítem) → servicio.agenda.
-    Muestra franjas ocupadas, lista de espera y horarios libres de un día.
-    Los nombres de los solicitantes solo los ve el personal (Ley 29733).
-    """
-
-    def get(self, request, item_id):
-        servicio = _servicio()
-        item = _item_o_none(servicio, item_id)
-        if item is None:
-            messages.error(request, "El ítem no existe.")
-            return redirect("catalogo:buscar")
-        fecha = _fecha_pedida(request)
-        agenda = servicio.agenda(item.id, fecha)
-        nombres = self._nombres_visibles(request.user, agenda)
-        return render(request, "reservas/agenda.html", {
-            "item": item, "fecha": fecha, "agenda": agenda,
-            "horario": servicio.horario.describir(),
-            "ocupadas": [(r, nombres.get(r.solicitante_id, "Reservado")) for r in agenda["ocupadas"]],
-            "cola": [(r, nombres.get(r.solicitante_id, "")) for r in agenda["cola"]],
-            "es_gestion": _tiene_rol(request.user, *ROLES_GESTION),
-            "form_motivo": MotivoForm(),
-        })
-
-    @staticmethod
-    def _nombres_visibles(usuario, agenda):
-        if not _tiene_rol(usuario, *ROLES_GESTION, RolSistema.SUPERVISOR):
-            return {}
-        return _nombres(r.solicitante_id for r in agenda["ocupadas"] + agenda["cola"])
-
-
 class AnularView(RolRequeridoMixin, View):
-    """Botón "Anular" de la agenda (ENCARGADO / ADMINISTRADOR) → servicio.anular."""
+    """Botón "Anular" de la agenda del detalle del ítem (ENCARGADO / ADMINISTRADOR) → servicio.anular."""
     roles_permitidos = list(ROLES_GESTION)
 
     def post(self, request, pk):
@@ -232,7 +186,7 @@ class AnularView(RolRequeridoMixin, View):
             _servicio().anular(pk, form.cleaned_data["motivo"], encargado_id=request.user.pk)
             messages.success(request, "Reserva anulada. Se avisó al solicitante.")
         except ValidationError as error:
-            messages.error(request, _errores(error))
+            messages.error(request, texto_del_error(error))
         return _volver(request, "reservas:mias")
 
 
@@ -243,7 +197,7 @@ class BandejaSupervisorView(RolRequeridoMixin, View):
     def get(self, request):
         servicio = _servicio()
         pendientes = servicio.en_espera_supervisor()
-        nombres = _nombres(r.solicitante_id for r in pendientes)
+        nombres = nombres_de_cuentas(r.solicitante_id for r in pendientes)
         items = _items_de(servicio, pendientes)
         return render(request, "reservas/bandeja_supervisor.html", {
             "filas": [(r, items.get(r.item_id), nombres.get(r.solicitante_id, "—")) for r in pendientes],
@@ -260,7 +214,7 @@ class AprobarSupervisorView(RolRequeridoMixin, View):
             _servicio().aprobar_supervisor(pk, request.user.id)
             messages.success(request, "Reserva aprobada. Se avisó al solicitante.")
         except ValidationError as error:
-            messages.error(request, _errores(error))
+            messages.error(request, texto_del_error(error))
         return redirect("reservas:bandeja_supervisor")
 
 
@@ -277,5 +231,5 @@ class RechazarSupervisorView(RolRequeridoMixin, View):
             _servicio().rechazar_supervisor(pk, request.user.id, form.cleaned_data["motivo"])
             messages.success(request, "Reserva rechazada. Se avisó al solicitante.")
         except ValidationError as error:
-            messages.error(request, _errores(error))
+            messages.error(request, texto_del_error(error))
         return redirect("reservas:bandeja_supervisor")

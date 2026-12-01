@@ -60,6 +60,7 @@ class ICatalogoServicio(ABC):
 
     @abstractmethod
     def marcar_disponible(self, item_id): ...
+
     @abstractmethod
     def buscar_items(self, filtros=None): ...
 

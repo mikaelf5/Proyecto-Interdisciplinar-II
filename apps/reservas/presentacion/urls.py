@@ -9,8 +9,6 @@ urlpatterns = [
     path("mias/", views.MisReservasView.as_view(), name="mias"),
     path("item/<uuid:item_id>/reservar/", views.ReservarView.as_view(), name="reservar"),
     path("<uuid:pk>/cancelar/", views.CancelarView.as_view(), name="cancelar"),
-    # Consulta
-    path("item/<uuid:item_id>/agenda/", views.AgendaView.as_view(), name="agenda"),
     # Encargado
     path("<uuid:pk>/anular/", views.AnularView.as_view(), name="anular"),
     # Supervisor

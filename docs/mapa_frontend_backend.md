@@ -37,7 +37,7 @@ HTML (botón/form) → config/urls.py → <app>/urls.py → presentacion/urls.py
 | Vista | `catalogo/presentacion/views.py:106` `DetalleView.get` | Junta ítem + horarios de hoy + historial |
 | Servicio | `catalogo/aplicacion/servicios.py:170` `obtener_item` | Busca el ítem por id |
 | Servicio | `catalogo/aplicacion/servicios.py:184` `historial_condicion` | Historial de condición física (RF-A5) |
-| Otro módulo | `reservas/aplicacion/servicios.py:278` `agenda` | Horarios reservados y libres de hoy |
+| Otro módulo | `reservas/aplicacion/servicios.py` `agenda` | Horarios reservados, libres y lista de espera del día elegido |
 | Repositorio | `catalogo/infraestructura/repositorios.py:41` `buscar_por_id`, `:71` `de_item` | `Item.objects.get(pk=...)`, `CondicionFisica.objects.filter(item_id=...)` |
 
 ### 1.3 Registrar ítem — botón "+ Registrar ítem" (solo ADMINISTRADOR)
@@ -114,10 +114,13 @@ HTML (botón/form) → config/urls.py → <app>/urls.py → presentacion/urls.py
 | Servicio | `servicios.py:162` `aprobar_supervisor` (no si el horario ya empezó), `:173` `rechazar_supervisor` |
 | Dominio | `reservas/dominio/models.py:123` `aprobar_por_supervisor` → **"No puedes aprobar tu propia reserva"** |
 
-### 2.5 Agenda y Anular (encargado)
+### 2.5 Agenda y Anular (encargado) — dentro del detalle del ítem
+La agenda ya no es una pantalla aparte: está en el recuadro derecho del detalle del ítem, con selector de fecha.
+El personal ve quién reservó y la lista de espera; el encargado anula desde ahí.
+
 | Capa | Dónde |
 |---|---|
-| Vistas | `views.py:190` `AgendaView`, `:222` `AnularView` |
+| Vistas | `catalogo/presentacion/views.py` `DetalleView` (arma la agenda), `reservas/presentacion/views.py` `AnularView` |
 | Servicio | `servicios.py:278` `agenda`, `:183` `anular` |
 | Dominio | `dominio/servicios.py:122` `CalculadoraDeHorarios.libres` (huecos libres del día) |
 

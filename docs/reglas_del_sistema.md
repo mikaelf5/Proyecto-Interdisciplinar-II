@@ -13,16 +13,16 @@ Rutas relativas a `apps/`.
 
 ## 1. Políticas: los VALORES (se configuran, no se programan)
 
-Tabla `politicas_politicaprestamo` · modelo `politicas/dominio/models.py:9` · se edita en `/admin/` · `seed_demo` carga los de ejemplo.
+Tabla `politicas_politicaprestamo` · modelo `politicas/dominio/models.py:9` · se edita en `/admin/` · `seed_entrega` carga los valores de `reservas/dominio/politicas.py` (las reglas del sistema), así hay una sola fuente.
 Hay una política por **categoría × tipo de usuario** (alumno, docente, administrativo).
 
 | Valor | Qué controla | Valor actual | Lo usa |
 |---|---|---|---|
 | `duracion_maxima` (horas) | Cuánto puede durar una reserva | Equipos 3 h · Libros 4 h · Indumentaria 5 h | Reservas (`ReglasDeReserva._errores_de_politica`) |
-| `antelacion_reserva` (días) | Hasta cuántos días adelante se puede reservar | 3 o 7 días según categoría y usuario | Reservas (`_errores_de_politica`) |
+| `antelacion_reserva` (días) | Hasta cuántos días adelante se puede reservar | Libros 7 días · Equipos e Indumentaria 3 días | Reservas (`_errores_de_politica`) |
 | `limite_simultaneo_global` | Máximo de **reservas vigentes en total** (en espera, confirmadas o en uso) | **4** para todos | Reservas (`validar_limites`) |
 | `limite_simultaneo_por_tipo` | Máximo de **esa clase de ítem** | **Especiales (Equipos): 1** · Libros 4 · Indumentaria 4 | Reservas (`validar_limites`) |
-| `max_renovaciones` | Cuántas veces se puede renovar | 1 o 2 | Préstamos (`circulacion/dominio/models.py:221` `renovar`) |
+| `max_renovaciones` | Cuántas veces se puede renovar | Libros 2 · Equipos e Indumentaria 1 | Préstamos (`circulacion/dominio/models.py:221` `renovar`) |
 
 Validación de la propia política (que no tenga valores absurdos): `politicas/dominio/models.py:62` `clean()`.
 

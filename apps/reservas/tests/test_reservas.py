@@ -356,8 +356,28 @@ class VistasTests(TestCase):
     def test_solicitante_ve_formulario_y_agenda(self):
         self.client.force_login(self.ana)
         self.assertContains(self.client.get(f"/reservas/item/{self.libro.id}/reservar/"), "Reservar")
-        self.assertContains(self.client.get(f"/reservas/item/{self.libro.id}/agenda/"), "Agenda")
+        self.assertContains(self.client.get(f"/catalogo/{self.libro.id}/"), "Agenda del")
         self.assertContains(self.client.get("/reservas/mias/"), "Mis reservas")
+
+    def test_agenda_del_detalle_nombres_y_anular_solo_para_el_personal(self):
+        """Reserva de Ana en otro día: el encargado ve su nombre y "Anular"; otro solicitante, no."""
+        from datetime import date, time, timedelta
+        from apps.reservas.dominio.models import Reserva
+        dia = date.today() + timedelta(days=(7 - date.today().weekday()))   # próximo lunes
+        Reserva.objects.create(item_id=self.libro.id, categoria_id=self.libro.categoria_id,
+                               solicitante_id=self.ana.pk, fecha=dia, hora_inicio=time(9), hora_fin=time(10))
+        url = f"/catalogo/{self.libro.id}/?fecha={dia:%Y-%m-%d}"
+        encargado = get_user_model().objects.create_user("enc@t.pe", "Elena", "3", "x", roles=[RolSistema.ENCARGADO])
+        self.client.force_login(encargado)
+        r = self.client.get(url)
+        self.assertContains(r, "Ana")
+        self.assertContains(r, "Motivo para anular")
+        otro = get_user_model().objects.create_user("beto@t.pe", "Beto", "4", "x", roles=[RolSistema.SOLICITANTE])
+        self.client.force_login(otro)
+        r = self.client.get(url)
+        self.assertContains(r, "Reservado")
+        self.assertNotContains(r, "Ana")
+        self.assertNotContains(r, "Motivo para anular")
 
     def test_supervisor_no_puede_reservar(self):
         self.client.force_login(self.sup)

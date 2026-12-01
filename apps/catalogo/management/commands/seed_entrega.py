@@ -8,9 +8,12 @@ Se puede correr varias veces: no duplica nada.
 
 1. Cuentas: corre `seed_unsa` (alumnos, docentes y administrativos del curso, con
    el personal: administrador, encargado y supervisor). Clave de todos: unsa2026.
+   Si quedaron cuentas @demo.pe (de seeds antiguos), las borra con sus reservas,
+   préstamos y avisos: así todos los correos quedan @unsa.edu.pe.
 2. Catálogo: 20 ítems en Libros, Equipos (categoría especial: la aprueba el
    supervisor) e Indumentaria, con todos sus atributos.
-3. Políticas de préstamo por categoría y tipo de usuario.
+3. Políticas de préstamo por categoría y tipo de usuario: las mismas reglas del
+   sistema (reservas/dominio/politicas.py), ahora guardadas en la base de datos.
 4. Préstamos:
    - 5 ACTIVOS de hoy: ítem PRESTADO, reserva ATENDIDA, garantía y condición física.
    - Préstamos DEVUELTOS de días anteriores (algunos con atraso y una sanción) para
@@ -28,17 +31,49 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogo.management.commands.seed_catalogo import CATEGORIAS
-from apps.catalogo.management.commands.seed_demo import POLITICAS
 from apps.catalogo.models import Categoria, CondicionFisica, Item
 from apps.circulacion.dominio.models import Prestamo
 from apps.common.choices import (
     EstadoItem, EstadoPrestamo, EstadoReserva, RolSistema, TipoGarantia, TipoUsuario,
 )
+from apps.identidad.management.commands.seed_unsa import DOMINIO
 from apps.identidad.models import Cuenta, PerfilSolicitante
 from apps.reservas.dominio.horario import HorarioAtencion
 from apps.reservas.dominio.models import Reserva
 from apps.sanciones.dominio.models import Sancion, TipoSancion
+
+DOMINIO_VIEJO = "@demo.pe"   # cuentas de seeds antiguos: se reemplazan por las @unsa.edu.pe
+
+# Categorías: qué atributos pide cada una (JSONB) y si es especial (la aprueba el supervisor).
+CATEGORIAS = {
+    "Libros": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "titulo": {"tipo": "texto", "requerido": True},
+            "autor": {"tipo": "texto", "requerido": True},
+            "isbn": {"tipo": "texto", "requerido": False},
+            "editorial": {"tipo": "texto", "requerido": False},
+            "anio": {"tipo": "entero", "requerido": False},
+        },
+    },
+    "Equipos": {
+        "es_especial": True,
+        "definicion_atributos": {
+            "nombre": {"tipo": "texto", "requerido": True},
+            "marca": {"tipo": "texto", "requerido": True},
+            "modelo": {"tipo": "texto", "requerido": False},
+            "numero_serie": {"tipo": "texto", "requerido": True},
+        },
+    },
+    "Indumentaria": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "prenda": {"tipo": "texto", "requerido": True},
+            "talla": {"tipo": "opcion", "requerido": True, "opciones": ["XS", "S", "M", "L", "XL"]},
+            "color": {"tipo": "texto", "requerido": False},
+        },
+    },
+}
 
 # código, categoría, atributos (todos los de su categoría)
 ITEMS = [
@@ -112,17 +147,56 @@ class Command(BaseCommand):
 
         call_command("seed_unsa", stdout=self.stdout)
         with transaction.atomic():
+            quitadas = self._quitar_cuentas_demo()
             self._personas()
             self.items = self._catalogo()
             self._politicas()
             devueltos = self._devueltos()
             activos = self._activos()
+            self._items_coherentes()
 
+        if quitadas:
+            self.stdout.write(self.style.WARNING(
+                f"Se quitaron {quitadas} cuentas @demo.pe y sus datos: ahora todos los correos son {DOMINIO}."))
         self.stdout.write(self.style.SUCCESS(
             f"\nDatos de la entrega listos: {len(ITEMS)} ítems · {activos} préstamos activos hoy · "
             f"{devueltos} préstamos devueltos nuevos."))
 
     # ------------------------------------------------------------------ personas
+    def _quitar_cuentas_demo(self):
+        """Reemplaza las cuentas de prueba viejas (@demo.pe) por las del curso.
+
+        Las otras tablas guardan a la persona por UUID (sin ForeignKey), así que se borran
+        a mano los datos que quedaron a nombre de esas cuentas; si no, quedarían huérfanos.
+        """
+        from apps.circulacion.dominio.models import Solicitud
+        from apps.notificaciones.dominio.models import Notificacion
+        from apps.perdidas.dominio.models import CasoPerdida
+        from apps.reportes.dominio.models import Reporte
+
+        viejas = Cuenta.objects.filter(correo__iendswith=DOMINIO_VIEJO)
+        ids = list(viejas.values_list("pk", flat=True))
+        if not ids:
+            return 0
+        prestamos = list(Prestamo.objects.filter(solicitante_id__in=ids).values_list("pk", flat=True))
+        CondicionFisica.objects.filter(prestamo_id__in=prestamos).delete()
+        CasoPerdida.objects.filter(solicitante_id__in=ids).delete()
+        Sancion.objects.filter(solicitante_id__in=ids).delete()
+        Prestamo.objects.filter(pk__in=prestamos).delete()
+        Reserva.objects.filter(solicitante_id__in=ids).delete()
+        Solicitud.objects.filter(solicitante_id__in=ids).delete()
+        Notificacion.objects.filter(destinatario_id__in=ids).delete()
+        Reporte.objects.filter(generado_por_id__in=ids).delete()
+        return viejas.delete()[1].get(Cuenta._meta.label, 0)
+
+    def _items_coherentes(self):
+        """Un ítem está PRESTADO solo si tiene un préstamo abierto (y al revés)."""
+        abiertos = Prestamo.objects.filter(
+            estado__in=[EstadoPrestamo.ACTIVO, EstadoPrestamo.VENCIDO]).values_list("item_id", flat=True)
+        Item.objects.filter(estado=EstadoItem.PRESTADO).exclude(pk__in=abiertos).update(
+            estado=EstadoItem.DISPONIBLE)
+        Item.objects.filter(pk__in=abiertos, estado=EstadoItem.DISPONIBLE).update(estado=EstadoItem.PRESTADO)
+
     def _personas(self):
         """Personal (por su rol) y solicitantes por tipo. El encargado y el supervisor no
         reciben préstamos de ejemplo: no se entregan ni se aprueban préstamos a sí mismos."""
@@ -163,18 +237,24 @@ class Command(BaseCommand):
         return items
 
     def _politicas(self):
+        """Guarda en la BD las reglas del sistema (reservas/dominio/politicas.py) para cada
+        categoría y tipo de usuario. Así Circulación también las encuentra al entregar y renovar,
+        y el administrador puede ajustarlas después en Configuración › Políticas."""
         from apps.politicas.aplicacion.dtos import PoliticaDTO
-        from apps.politicas.aplicacion.servicios import PoliticaServicioAplicacion
-        from apps.politicas.infraestructura.repositorio_django import PoliticaRepositorioImpl
+        from apps.politicas.fabrica import politica_servicio
+        from apps.reservas.dominio.politicas import politica_por_defecto
 
-        servicio = PoliticaServicioAplicacion(PoliticaRepositorioImpl())
-        categorias = {c.nombre: c.id for c in Categoria.objects.all()}
-        for (nombre, tipo), (horas, renov, antelacion, global_, por_tipo) in POLITICAS.items():
-            servicio.configurar(PoliticaDTO(
-                tipo_item=nombre, tipo_usuario=tipo, categoria_id=categorias[nombre],
-                duracion_maxima=horas, max_renovaciones=renov, antelacion_reserva=antelacion,
-                limite_simultaneo_global=global_, limite_simultaneo_por_tipo=por_tipo,
-            ))
+        servicio = politica_servicio()
+        for categoria in Categoria.objects.filter(nombre__in=CATEGORIAS):
+            for tipo in TipoUsuario.values:
+                regla = politica_por_defecto(categoria.nombre, categoria.es_especial, tipo)
+                servicio.configurar(PoliticaDTO(
+                    tipo_item=categoria.nombre, tipo_usuario=tipo, categoria_id=categoria.id,
+                    duracion_maxima=regla.duracion_maxima, max_renovaciones=regla.max_renovaciones,
+                    antelacion_reserva=regla.antelacion_reserva,
+                    limite_simultaneo_global=regla.limite_simultaneo_global,
+                    limite_simultaneo_por_tipo=regla.limite_simultaneo_por_tipo,
+                ))
 
     # ------------------------------------------------------------------ préstamos
     def _momento(self, dia, hora, minuto=0):

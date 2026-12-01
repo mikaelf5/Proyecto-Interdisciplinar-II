@@ -19,14 +19,15 @@ Permisos por ROL (RolRequeridoMixin de Identidad):
     registrar y editar   → ADMINISTRADOR.
 """
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views import View
 
 from apps.common.choices import EstadoItem, RolSistema
+from apps.common.vistas import nombres_de_cuentas, texto_del_error, tiene_rol
 from apps.identidad.presentacion.permisos import RolRequeridoMixin
 
 from ..aplicacion.dtos import EdicionItemDTO, FiltrosItem, NuevoItemDTO
@@ -36,14 +37,6 @@ from .forms import FiltroItemForm, ItemNuevoForm
 ROLES_GESTION = (RolSistema.ENCARGADO, RolSistema.ADMINISTRADOR)
 
 catalogo = CatalogoServicioAplicacion()
-
-
-def _errores(e):
-    return " ".join(e.messages) if hasattr(e, "messages") else str(e)
-
-
-def _tiene_rol(usuario, *roles):
-    return usuario.is_superuser or usuario.tiene_algun_rol(*roles)
 
 
 def _categoria(categoria_id):
@@ -72,7 +65,7 @@ class BuscarView(LoginRequiredMixin, View):
         return render(request, "catalogo/item_list.html", {
             "form": form,
             "items": catalogo.buscar_items(filtros),
-            "puede_registrar": _tiene_rol(request.user, RolSistema.ADMINISTRADOR),
+            "puede_registrar": tiene_rol(request.user, RolSistema.ADMINISTRADOR),
         })
 
 
@@ -150,7 +143,7 @@ class EditarItemView(RolRequeridoMixin, View):
         try:
             item = catalogo.obtener_item(pk)
         except ValidationError as e:
-            messages.error(request, _errores(e))
+            messages.error(request, texto_del_error(e))
             return None
         if item.estado == EstadoItem.BAJA:
             messages.error(request, "Un ítem dado de baja ya no se puede editar.")
@@ -165,34 +158,38 @@ class EditarItemView(RolRequeridoMixin, View):
 class DetalleView(LoginRequiredMixin, View):
     """
     Pantalla: botón "Ver" del catálogo → servicio.obtener_item.
-    También muestra la agenda de hoy (servicio de Reservas) y el historial de
-    condición física (servicio.historial_condicion, RF-A5).
+    Muestra también la agenda del día elegido (?fecha=, por defecto hoy) con el
+    servicio de Reservas: franjas ocupadas, horarios libres y lista de espera.
+    El personal ve quién reservó (Ley 29733) y el encargado puede anular desde aquí.
+    Y el historial de condición física (servicio.historial_condicion, RF-A5).
     """
 
     def get(self, request, pk):
         try:
             item = catalogo.obtener_item(pk)
         except ValidationError as e:
-            messages.error(request, _errores(e))
+            messages.error(request, texto_del_error(e))
             return redirect("catalogo:buscar")
 
-        # Las reservas viven en otro contexto: se piden por SU servicio de aplicación.
-        from apps.reservas.aplicacion.servicios import ReservaServicioAplicacion
-        hoy = timezone.localdate()
-        agenda = ReservaServicioAplicacion().agenda(pk, hoy)
+        from apps.reservas.aplicacion.servicios import ReservaServicioAplicacion  # otro contexto: su servicio
+        fecha = parse_date(request.GET.get("fecha", "")) or timezone.localdate()
+        agenda = ReservaServicioAplicacion().agenda(pk, fecha)
+        ve_nombres = tiene_rol(request.user, *ROLES_GESTION, RolSistema.SUPERVISOR)
+        reservaron = nombres_de_cuentas(r.solicitante_id for r in agenda["ocupadas"] + agenda["cola"]) if ve_nombres else {}
 
         historial = catalogo.historial_condicion(pk)
-        responsables = {c.pk: c.nombres for c in get_user_model().objects.filter(
-            pk__in={h.responsable_id for h in historial})}
+        responsables = nombres_de_cuentas(h.responsable_id for h in historial)
 
         return render(request, "catalogo/item_detail.html", {
             "item": item,
-            "hoy": hoy,
+            "fecha": fecha,
             "agenda": agenda,
+            "ocupadas": [(r, reservaron.get(r.solicitante_id, "Reservado")) for r in agenda["ocupadas"]],
+            "cola": [(r, reservaron.get(r.solicitante_id, "")) for r in agenda["cola"]],
             "historial": [(h, responsables.get(h.responsable_id, "—")) for h in historial],
-            "puede_gestionar": _tiene_rol(request.user, *ROLES_GESTION),
-            "puede_editar": _tiene_rol(request.user, RolSistema.ADMINISTRADOR) and item.estado != EstadoItem.BAJA,
-            "puede_reservar": _tiene_rol(request.user, RolSistema.SOLICITANTE),
+            "puede_gestionar": tiene_rol(request.user, *ROLES_GESTION),
+            "puede_editar": tiene_rol(request.user, RolSistema.ADMINISTRADOR) and item.estado != EstadoItem.BAJA,
+            "puede_reservar": tiene_rol(request.user, RolSistema.SOLICITANTE),
             "fuera_de_servicio": item.estado in (EstadoItem.BAJA, EstadoItem.MANTENIMIENTO),
             "prestado": item.estado == EstadoItem.PRESTADO,
         })
@@ -211,7 +208,7 @@ class _AccionEncargadoView(RolRequeridoMixin, View):
             self.ejecutar(request, pk)
             messages.success(request, self.mensaje_ok)
         except ValidationError as e:
-            messages.error(request, _errores(e))
+            messages.error(request, texto_del_error(e))
         return redirect("catalogo:detalle", pk=pk)
 
 

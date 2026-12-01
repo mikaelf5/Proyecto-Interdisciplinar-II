@@ -7,6 +7,9 @@ el sistema funciona aunque nadie haya cargado políticas en la base de datos.
 Si el administrador configura una política en /admin/ (tabla
 politicas_politicaprestamo), manda esa: esta tabla es solo el respaldo.
 
+`seed_entrega` carga en la base de datos estas mismas reglas: así hay una
+sola fuente de los valores (este archivo).
+
   
 """
 from dataclasses import dataclass
@@ -24,11 +27,12 @@ class ReglaDeCategoria:
     horas_maximas: int
     dias_de_antelacion: dict
     a_la_vez: int
+    renovaciones: int = 1
 
 
 POLITICAS_POR_CATEGORIA = {
     "equipos": ReglaDeCategoria(horas_maximas=3, dias_de_antelacion=ANTELACION_CORTA, a_la_vez=1),
-    "libros": ReglaDeCategoria(horas_maximas=4, dias_de_antelacion=ANTELACION_LARGA, a_la_vez=4),
+    "libros": ReglaDeCategoria(horas_maximas=4, dias_de_antelacion=ANTELACION_LARGA, a_la_vez=4, renovaciones=2),
     "indumentaria": ReglaDeCategoria(horas_maximas=5, dias_de_antelacion=ANTELACION_CORTA, a_la_vez=4),
 }
 
@@ -44,6 +48,7 @@ class PoliticaDeReserva:
     antelacion_reserva: int          # días
     limite_simultaneo_por_tipo: int
     limite_simultaneo_global: int = MAXIMO_VIGENTES_EN_TOTAL
+    max_renovaciones: int = 1
 
 
 def politica_por_defecto(nombre_categoria, es_especial, tipo_usuario):
@@ -54,4 +59,5 @@ def politica_por_defecto(nombre_categoria, es_especial, tipo_usuario):
         duracion_maxima=regla.horas_maximas,
         antelacion_reserva=regla.dias_de_antelacion[tipo_usuario],
         limite_simultaneo_por_tipo=regla.a_la_vez,
+        max_renovaciones=regla.renovaciones,
     )

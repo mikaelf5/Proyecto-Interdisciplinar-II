@@ -6,7 +6,6 @@ from django.urls import reverse
 
 from apps.auditoria.models import RegistroAuditoria
 from apps.common.choices import RolSistema
-from apps.sanciones.demo import cargar_demo
 from apps.sanciones.dominio.models import Sancion, TipoSancion
 from apps.sanciones.fabrica import sancion_servicio
 from apps.sanciones.servicios import estado_de
@@ -108,15 +107,3 @@ class VistasSancionTests(TestCase):
         registro = RegistroAuditoria.objects.get()
         self.assertEqual((registro.accion, registro.entidad, registro.actor_id),
                          ("SANCION", "Sancion", encargado.pk))
-
-
-class DemoTests(TestCase):
-    def test_cargar_demo_es_idempotente_y_no_bloquea(self):
-        encargado, ana, diego = (crear_cuenta(roles=[r]) for r in (
-            RolSistema.ENCARGADO, RolSistema.SOLICITANTE, RolSistema.SOLICITANTE))
-        self.assertEqual(cargar_demo(encargado, ana, diego), 2)
-        self.assertEqual(cargar_demo(encargado, ana, diego), 0)
-        self.assertEqual(Sancion.objects.count(), 2)
-        servicio = sancion_servicio()
-        self.assertFalse(servicio.tiene_sancion_activa(ana.pk))
-        self.assertFalse(servicio.tiene_sancion_activa(diego.pk))

@@ -4,6 +4,9 @@ Capa de APLICACIÓN — INotificacionServicio / NotificacionServicioAplicacion (
 Otros contextos la usan así:
     from apps.notificaciones.aplicacion.servicios import NotificacionServicioAplicacion
     NotificacionServicioAplicacion().enviar(solicitante_id, "ALERTA_ATRASO", "Tu préstamo venció")
+
+Los recordatorios de vencimiento los dispara Sanciones (`revisar_vencimientos`,
+apps/sanciones/aplicacion/vencimientos.py) llamando a `enviar`.
 """
 from abc import ABC, abstractmethod
 
@@ -21,10 +24,13 @@ class INotificacionServicio(ABC):
     def enviar(self, destinatario_id, tipo, mensaje): ...
 
     @abstractmethod
-    def recordar_vencimientos(self, hoy=None): ...
+    def reintentar(self, notificacion_id): ...
 
     @abstractmethod
     def marcar_leida(self, notificacion_id, destinatario_id=None): ...
+
+    @abstractmethod
+    def mis_notificaciones(self, destinatario_id): ...
 
 
 class NotificacionServicioAplicacion(INotificacionServicio):
@@ -46,13 +52,6 @@ class NotificacionServicioAplicacion(INotificacionServicio):
             notificacion.marcar_enviada()
             self.repositorio.guardar(notificacion)
         return NotificacionDTO.desde(notificacion)
-
-    def recordar_vencimientos(self, hoy=None):
-        """
-        Pendiente: necesita IPrestamoServicio.listar_vencidos() de Circulación (Marving).
-        Cuando exista: por cada préstamo que vence mañana → enviar(RECORDATORIO_VENCIMIENTO).
-        """
-        raise NotImplementedError("Depende de IPrestamoServicio.listar_vencidos() (Circulación).")
 
     @transaction.atomic
     def marcar_leida(self, notificacion_id, destinatario_id=None):
