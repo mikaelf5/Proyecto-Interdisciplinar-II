@@ -40,7 +40,7 @@ diego = U.objects.get(correo="diego@unsa.edu.pe")
 # Pedro no se usa: su cuenta aún no está habilitada, así que no puede tener préstamos.
 i = list(Item.objects.order_by("codigo")[:6])
 if len(i) < 6:
-    raise SystemExit("Faltan ítems: corre primero  python manage.py seed_demo")
+    raise SystemExit("Faltan ítems: corre primero  python manage.py seed_cuentas  y  seed_catalogo")
 COSTO_POR_CATEGORIA = {"Equipos": Decimal("2500.00"), "Libros": Decimal("120.00"),
                        "Indumentaria": Decimal("60.00")}
 

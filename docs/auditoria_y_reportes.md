@@ -98,7 +98,7 @@ los genera y los ve (`/reportes/`). Los datos se calculan al abrir el reporte, c
 | En el PDF, todo texto se **escapa** antes de pasarlo a reportlab: un motivo como `Cable <roto>` ya no pierde texto ni rompe la descarga. | `exportador_excel_pdf.py` → `_p()` |
 | En el Excel las celdas guardan **números, fechas, porcentajes y soles** con su formato (se pueden sumar y graficar). | `exportador_excel_pdf.py` → `_celda_excel()`; tipos en `dominio/datos.py` (`Porcentaje`, `Soles`) |
 | En los daños registrados al recibir una devolución, la columna "Persona" dice **quién devolvió el ítem** (la devolución de ese ítem hasta 1 h antes del registro). Si el daño se marcó a mano desde el catálogo, queda vacía: no se culpa a nadie. | `infraestructura/fuente_datos.py` → `_quien_lo_devolvio()` (una consulta para todos) |
-| Para ver los reportes con datos: `python manage.py seed_demo` y luego `python manage.py shell -c "exec(open('datos_reportes.py', encoding='utf-8').read())"`. **Borra** préstamos, sanciones, pérdidas y reportes: solo en local (se niega con `DEBUG=False`). | `datos_reportes.py` |
+| Para ver los reportes con datos: `python manage.py seed_cuentas`, `python manage.py seed_catalogo` y luego `python manage.py shell -c "exec(open('datos_reportes.py', encoding='utf-8').read())"`. **Borra** préstamos, sanciones, pérdidas y reportes: solo en local (se niega con `DEBUG=False`). | `datos_reportes.py` |
 | Los ítems se piden a Catálogo **en una sola consulta** (`obtener_items`), no uno por uno. | `infraestructura/fuente_datos.py` |
 | Reportes ya **no lee el modelo de Circulación**: usa `entregados_entre()` e `items_de_prestamos()` de su servicio. | `infraestructura/fuente_datos.py` |
 

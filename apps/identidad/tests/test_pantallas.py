@@ -426,8 +426,3 @@ class SeedCuentasTests(TestCase):
         self.assertRedirects(respuesta, reverse("home"))
         self.assertTrue(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="ana@unsa.edu.pe").pk))
         self.assertFalse(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="pedro@unsa.edu.pe").pk))
-
-    def test_convive_con_seed_demo(self):
-        call_command("seed_cuentas", stdout=open(os.devnull, "w"))
-        call_command("seed_demo", stdout=open(os.devnull, "w"))
-        self.assertEqual(Cuenta.objects.count(), 6)
