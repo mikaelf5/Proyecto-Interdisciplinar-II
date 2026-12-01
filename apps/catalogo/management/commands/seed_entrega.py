@@ -28,7 +28,6 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogo.management.commands.seed_catalogo import CATEGORIAS
 from apps.catalogo.models import Categoria, CondicionFisica, Item
 from apps.circulacion.dominio.models import Prestamo
 from apps.common.choices import (
@@ -38,6 +37,37 @@ from apps.identidad.models import Cuenta, PerfilSolicitante
 from apps.reservas.dominio.horario import HorarioAtencion
 from apps.reservas.dominio.models import Reserva
 from apps.sanciones.dominio.models import Sancion, TipoSancion
+
+# Categorías del catálogo y los atributos que pide cada una.
+CATEGORIAS = {
+    "Libros": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "titulo": {"tipo": "texto", "requerido": True},
+            "autor": {"tipo": "texto", "requerido": True},
+            "isbn": {"tipo": "texto", "requerido": False},
+            "editorial": {"tipo": "texto", "requerido": False},
+            "anio": {"tipo": "entero", "requerido": False},
+        },
+    },
+    "Equipos": {
+        "es_especial": True,
+        "definicion_atributos": {
+            "nombre": {"tipo": "texto", "requerido": True},
+            "marca": {"tipo": "texto", "requerido": True},
+            "modelo": {"tipo": "texto", "requerido": False},
+            "numero_serie": {"tipo": "texto", "requerido": True},
+        },
+    },
+    "Indumentaria": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "prenda": {"tipo": "texto", "requerido": True},
+            "talla": {"tipo": "opcion", "requerido": True, "opciones": ["XS", "S", "M", "L", "XL"]},
+            "color": {"tipo": "texto", "requerido": False},
+        },
+    },
+}
 
 # Políticas: (categoría, tipo de usuario) → duración máx. (horas), renovaciones, antelación máx. (días),
 #   límite global  = máximo de reservas vigentes en total (4 para todos),

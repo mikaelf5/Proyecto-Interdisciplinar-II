@@ -1,7 +1,7 @@
 """Pruebas de INTEGRACIÓN: pantallas + capas reales + PostgreSQL.
 
 Cubren lo que pidió el reparto: registro, recuperación de contraseña y
-etiquetas; además gestión de cuentas, Mi perfil, menú por rol y seed_cuentas.
+etiquetas; además gestión de cuentas, Mi perfil y menú por rol.
 """
 import re
 import uuid
@@ -413,16 +413,3 @@ class CorreoInstitucionalTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Cuenta.objects.filter(pk=cuenta.pk).update(correo="ana@gmail.com")
 
-
-class SeedCuentasTests(TestCase):
-    def test_crea_una_por_rol_y_se_puede_repetir(self):
-        call_command("seed_cuentas", stdout=open(os.devnull, "w"))
-        call_command("seed_cuentas", stdout=open(os.devnull, "w"))
-        self.assertEqual(Cuenta.objects.count(), 6)
-        for rol in RolSistema.values:
-            self.assertTrue(Cuenta.objects.filter(roles__contains=[rol]).exists(), rol)
-        respuesta = self.client.post(reverse("identidad:login"),
-                                     {"correo": "ana@unsa.edu.pe", "password": "demo1234"})
-        self.assertRedirects(respuesta, reverse("home"))
-        self.assertTrue(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="ana@unsa.edu.pe").pk))
-        self.assertFalse(cuenta_servicio().consultar_habilitacion(Cuenta.objects.get(correo="pedro@unsa.edu.pe").pk))
