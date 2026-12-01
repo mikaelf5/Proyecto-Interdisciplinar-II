@@ -13,7 +13,7 @@ Rutas relativas a `apps/`.
 
 ## 1. Políticas: los VALORES (se configuran, no se programan)
 
-Tabla `politicas_politicaprestamo` · modelo `politicas/dominio/models.py:9` · se edita en `/admin/` · `seed_demo` carga los de ejemplo.
+Tabla `politicas_politicaprestamo` · modelo `politicas/dominio/models.py:9` · se edita en `/admin/` · `seed_entrega` carga los de ejemplo.
 Hay una política por **categoría × tipo de usuario** (alumno, docente, administrativo).
 
 | Valor | Qué controla | Valor actual | Lo usa |
