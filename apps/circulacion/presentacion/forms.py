@@ -38,11 +38,16 @@ class EntregaPrestamoForm(forms.Form):
         label="Tipo de garantía"
     )
 
+    # Solo aplica con «Otro»: la plantilla la muestra únicamente en ese caso.
     garantia_detalle = forms.CharField(
         required=False,
-        label="Detalle de la garantía",
+        label="¿Qué documento deja el solicitante?",
+        help_text=(
+            "Obligatorio si eligió «Otro». Escribe qué documento queda en "
+            "garantía y su número."
+        ),
         widget=forms.TextInput(attrs={
-            "placeholder": "Especificar si seleccionó Otro"
+            "placeholder": "Ej.: Licencia de conducir N.º Q12345678"
         })
     )
 
@@ -58,6 +63,20 @@ class EntregaPrestamoForm(forms.Form):
             "placeholder": "Describe el estado del artículo al momento de la entrega"
         })
     )
+
+    def clean(self):
+        datos = super().clean()
+        tipo = datos.get("garantia_tipo")
+        detalle = (datos.get("garantia_detalle") or "").strip()
+        if tipo == TipoGarantia.OTRO and not detalle:
+            self.add_error(
+                "garantia_detalle",
+                "Escribe qué documento deja el solicitante y su número.",
+            )
+        elif tipo != TipoGarantia.OTRO:
+            # Con DNI o carné el tipo ya dice qué se dejó: no se guarda texto suelto.
+            datos["garantia_detalle"] = ""
+        return datos
 class DevolucionForm(forms.Form):
 
     descripcion_condicion = forms.CharField(
