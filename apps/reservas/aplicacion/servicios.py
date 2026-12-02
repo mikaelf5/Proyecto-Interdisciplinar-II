@@ -401,7 +401,7 @@ class ReservaServicioAplicacion(IReservaServicio):
         return politica
 
     def _verificar_franja_libre(self, item, dto):
-        """Franja exclusiva: si choca, se rechaza ofreciendo horarios libres y otros ítems."""
+        """Franja exclusiva: si choca, se rechaza ofreciendo horarios libres """
         ocupadas = self.repositorio.ocupadas_de(item.id, dto.fecha)
         choque = next(
             (r for r in ocupadas if self._choca(r, dto.hora_inicio, dto.hora_fin)),
@@ -409,19 +409,7 @@ class ReservaServicioAplicacion(IReservaServicio):
         )
 
         if choque:
-            # Buscar otros ítems de la misma categoría que estén disponibles.
-            alternativos = [
-                otro for otro in self._items_en_servicio(item.categoria_id)
-                if otro.id != item.id
-                   and not self._sigue_afuera(otro)
-                   and self.franja_libre(
-                    otro.id,
-                    dto.fecha,
-                    dto.hora_inicio,
-                    dto.hora_fin
-                )
-            ]
-
+        
             raise HorarioOcupado(
                 f"{item.codigo} ({item.nombre}) ya está reservado el {choque.fecha:%d/%m/%Y} "
                 f"de {choque.hora_inicio:%H:%M} a {choque.hora_fin:%H:%M}. Entre reservas se dejan "
@@ -431,7 +419,6 @@ class ReservaServicioAplicacion(IReservaServicio):
                 horarios_libres=self.calculadora.libres(
                     dto.fecha, ocupadas, self.reloj()
                 ),
-                alternativos=alternativos,
             )
 
     def _verificar_limites(self, politica, item, dto):
@@ -542,4 +529,4 @@ class ReservaServicioAplicacion(IReservaServicio):
             return "el ítem"
 
     def _avisar(self, reserva, mensaje):
-        self.notificaciones.enviar(reserva.solicitante_id, TipoNotificacion.DISPONIBILIDAD_RESERVA, mensaje)
+        self.notificaciones.enviar(reserva.solicitante_id, TipoNotificacion.DISPONIBILIDAD_RESERVA, mensaje)

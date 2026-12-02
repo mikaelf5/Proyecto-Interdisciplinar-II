@@ -123,9 +123,6 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
                 "Faltan dependencias para registrar la entrega del préstamo."
             )
 
-        # Verificar aceptación de términos.
-        if not dto.terminos_aceptados:
-            raise ValidationError("Debes aceptar los términos del préstamo.")
         # Verificar descripción de la condición física.
         if not dto.descripcion_condicion.strip():
             raise ValidationError(
@@ -199,6 +196,9 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
             encargado_entrega_id=dto.encargado_id,
             garantia_tipo=dto.garantia_tipo,
             garantia_detalle=dto.garantia_detalle,
+            # Los términos los acepta el solicitante, no el encargado: firmó el
+            # acta de responsabilidad al registrarse, y la habilitación
+            # verificada arriba lo exige (PerfilSolicitante.motivos_de_inhabilitacion).
             terminos_aceptados=True,
             fecha_entrega=ahora,
             fecha_vencimiento=fecha_vencimiento,

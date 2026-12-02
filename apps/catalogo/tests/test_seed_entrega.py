@@ -57,3 +57,32 @@ class SeedEntregaTests(TestCase):
         self.assertEqual(activos.count(), 5)
         self.assertTrue(all(p.fecha_entrega.astimezone(LIMA).date() == MARTES_11AM.date() for p in activos))
         self.assertEqual(Item.objects.filter(estado=EstadoItem.PRESTADO).count(), 5)
+
+
+class SeedEntregaReportesTests(TestCase):
+    """Los 5 reportes tienen datos sin correr ningún otro script."""
+
+    def test_perdida_danio_y_reportes_guardados(self):
+        from apps.auditoria.dominio.models import RegistroAuditoria
+        from apps.perdidas.dominio.models import CasoPerdida
+        from apps.reportes.dominio.models import Reporte, TipoReporte
+        from apps.sanciones.dominio.models import Sancion, TipoSancion
+
+        correr()
+        correr()   # dos veces: no duplica
+        self.assertEqual(CasoPerdida.objects.count(), 1)
+        self.assertEqual(Prestamo.objects.filter(estado=EstadoPrestamo.CERRADO_POR_PERDIDA).count(), 1)
+        self.assertEqual(Item.objects.get(codigo="IND-006").estado, EstadoItem.BAJA)
+        self.assertEqual(Sancion.objects.filter(tipo=TipoSancion.SUSPENSION_TEMPORAL).count(), 1)
+        self.assertEqual(RegistroAuditoria.objects.filter(accion="ITEM_DANIADO").count(), 1)
+        self.assertEqual(sorted(Reporte.objects.values_list("tipo", flat=True)), sorted(TipoReporte.values))
+        # Los mínimos de la revisión siguen igual
+        self.assertEqual(Item.objects.count(), 20)
+        self.assertEqual(Prestamo.objects.filter(estado=EstadoPrestamo.ACTIVO).count(), 5)
+
+    def test_en_dias_distintos_no_duplica_los_devueltos(self):
+        correr(LUNES_10AM)
+        devueltos = Prestamo.objects.filter(estado=EstadoPrestamo.DEVUELTO).count()
+        correr(MARTES_11AM)
+        # Solo se suman los 5 activos del lunes, que el martes se cierran como devueltos
+        self.assertEqual(Prestamo.objects.filter(estado=EstadoPrestamo.DEVUELTO).count(), devueltos + 5)

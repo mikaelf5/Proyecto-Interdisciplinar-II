@@ -15,6 +15,9 @@ Se puede correr varias veces: no duplica nada.
    - 5 ACTIVOS de hoy: ítem PRESTADO, reserva ATENDIDA, garantía y condición física.
    - Préstamos DEVUELTOS de días anteriores (algunos con atraso y una sanción) para
      que los reportes y los historiales tengan datos.
+5. Para que los 5 reportes tengan datos: un préstamo cerrado por pérdida (con su caso de
+   pérdida y una suspensión ya cumplida), un ítem que volvió dañado y un reporte guardado
+   de cada tipo. Antes esto lo hacía `datos_reportes.py`, que borraba todos los préstamos.
 
 Un préstamo dura un solo día y dentro del horario de atención (lunes a viernes de
 08:00 a 20:00). Por eso los 5 activos se crean para HOY y solo en horario de atención:
@@ -22,14 +25,13 @@ hay que correr el comando el mismo día de la revisión. Si se corre otro día, 
 los activos de días anteriores (como devueltos) y crea los de hoy.
 """
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogo.management.commands.seed_catalogo import CATEGORIAS
-from apps.catalogo.management.commands.seed_demo import POLITICAS
 from apps.catalogo.models import Categoria, CondicionFisica, Item
 from apps.circulacion.dominio.models import Prestamo
 from apps.common.choices import (
@@ -39,6 +41,59 @@ from apps.identidad.models import Cuenta, PerfilSolicitante
 from apps.reservas.dominio.horario import HorarioAtencion
 from apps.reservas.dominio.models import Reserva
 from apps.sanciones.dominio.models import Sancion, TipoSancion
+
+# Pérdida: ítem, solicitante, días hábiles atrás, hora de entrega, horas, costo de reposición
+PERDIDA = ("IND-006", (TipoUsuario.ALUMNO, 7), 12, 9, 3, Decimal("60.00"))
+# Daño: se detectó al recibir la devolución con atraso de EQP-001 (ver DEVUELTOS)
+DANIO = ("EQP-001", (TipoUsuario.ALUMNO, 5), "Carcasa rajada, detectada al revisarlo en la devolución")
+
+# Categorías del catálogo y los atributos que lleva cada ítem.
+CATEGORIAS = {
+    "Libros": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "titulo": {"tipo": "texto", "requerido": True},
+            "autor": {"tipo": "texto", "requerido": True},
+            "isbn": {"tipo": "texto", "requerido": False},
+            "editorial": {"tipo": "texto", "requerido": False},
+            "anio": {"tipo": "entero", "requerido": False},
+        },
+    },
+    "Equipos": {
+        "es_especial": True,
+        "definicion_atributos": {
+            "nombre": {"tipo": "texto", "requerido": True},
+            "marca": {"tipo": "texto", "requerido": True},
+            "modelo": {"tipo": "texto", "requerido": False},
+            "numero_serie": {"tipo": "texto", "requerido": True},
+        },
+    },
+    "Indumentaria": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "prenda": {"tipo": "texto", "requerido": True},
+            "talla": {"tipo": "opcion", "requerido": True, "opciones": ["XS", "S", "M", "L", "XL"]},
+            "color": {"tipo": "texto", "requerido": False},
+        },
+    },
+}
+
+# Políticas: (categoría, tipo de usuario) → duración máx. (horas), renovaciones, antelación máx. (días),
+#   límite global  = máximo de reservas vigentes en total (4 para todos),
+#   límite por tipo = máximo de esa clase de ítem (ítems especiales: 1 a la vez).
+# Duración máxima: Equipos 3 h, Libros 4 h, Indumentaria 5 h.
+# Duración mínima (15 min) y anticipación mínima (30 min): reservas/dominio/horario.py.
+POLITICAS = {
+    ("Libros", TipoUsuario.ALUMNO): (4, 2, 7, 4, 4),
+    ("Libros", TipoUsuario.DOCENTE): (4, 2, 7, 4, 4),
+    ("Libros", TipoUsuario.ADMINISTRATIVO): (4, 1, 7, 4, 4),
+    ("Equipos", TipoUsuario.ALUMNO): (3, 1, 3, 4, 1),
+    ("Equipos", TipoUsuario.DOCENTE): (3, 1, 7, 4, 1),
+    ("Equipos", TipoUsuario.ADMINISTRATIVO): (3, 1, 3, 4, 1),
+    ("Indumentaria", TipoUsuario.ALUMNO): (5, 1, 3, 4, 4),
+    ("Indumentaria", TipoUsuario.DOCENTE): (5, 1, 7, 4, 4),
+    ("Indumentaria", TipoUsuario.ADMINISTRATIVO): (5, 1, 3, 4, 4),
+}
 
 # código, categoría, atributos (todos los de su categoría)
 ITEMS = [
@@ -117,6 +172,9 @@ class Command(BaseCommand):
             self._politicas()
             devueltos = self._devueltos()
             activos = self._activos()
+            self._perdida()
+            self._danio()
+            self._reportes_guardados()
 
         self.stdout.write(self.style.SUCCESS(
             f"\nDatos de la entrega listos: {len(ITEMS)} ítems · {activos} préstamos activos hoy · "
@@ -225,8 +283,8 @@ class Command(BaseCommand):
             item, solicitante = self.items[codigo], self._quien(quien)
             dia = self._dia_habil_atras(dias)
             entrega = self._momento(dia, hora)
-            if Prestamo.objects.filter(item_id=item.id, fecha_entrega=entrega).exists():
-                continue   # ya estaba: no se duplica
+            if self._ya_cargado(item, solicitante, hora):
+                continue   # ya estaba (aunque se haya cargado otro día): no se duplica
             vence = entrega + timedelta(hours=horas)
             devuelto = vence + timedelta(minutes=atraso) if atraso else vence - timedelta(minutes=10)
             prestamo = self._prestar(item, solicitante, entrega, vence, devuelto)
@@ -238,6 +296,68 @@ class Command(BaseCommand):
                                   motivo=f"Devolvió {codigo} con {atraso} min de atraso.", fecha_inicio=dia),
                 )
         return creados
+
+    @staticmethod
+    def _ya_cargado(item, solicitante, hora):
+        """Un préstamo de ejemplo se reconoce por ítem, persona y hora de entrega (no por la
+        fecha, que se calcula desde hoy y cambia si el comando se corre otro día)."""
+        return Prestamo.objects.filter(item_id=item.id, solicitante_id=solicitante.pk,
+                                       fecha_entrega__hour=hora).exclude(estado=EstadoPrestamo.ACTIVO).exists()
+
+    # ------------------------------------------------------------------ datos para los reportes
+    def _perdida(self):
+        """Préstamo cerrado por pérdida: caso de pérdida, ítem de BAJA y una suspensión ya cumplida."""
+        from apps.perdidas.dominio.models import CasoPerdida
+
+        codigo, quien, dias, hora, horas, costo = PERDIDA
+        item, solicitante = self.items[codigo], self._quien(quien)
+        if Prestamo.objects.filter(item_id=item.id, estado=EstadoPrestamo.CERRADO_POR_PERDIDA).exists():
+            return
+        dia = self._dia_habil_atras(dias)
+        entrega = self._momento(dia, hora)
+        prestamo = self._prestar(item, solicitante, entrega, entrega + timedelta(hours=horas))
+        prestamo.estado = EstadoPrestamo.CERRADO_POR_PERDIDA
+        prestamo.save(update_fields=["estado"])
+        Reserva.objects.filter(pk=prestamo.reserva_id).update(estado=EstadoReserva.FINALIZADA)
+        CasoPerdida.objects.create(
+            prestamo_id=prestamo.id, solicitante_id=solicitante.pk, fecha=dia, costo_estimado=costo,
+            observaciones="No lo devolvió al cierre; se buscó en el laboratorio sin encontrarlo.",
+        )
+        Sancion.objects.create(
+            solicitante_id=solicitante.pk, prestamo_id=prestamo.pk, aplicada_por_id=self.encargado.pk,
+            tipo=TipoSancion.SUSPENSION_TEMPORAL, duracion_dias=5, fecha_inicio=dia,
+            motivo=f"Pérdida del ítem {codigo}.",
+        )
+        Item.objects.filter(pk=item.id).update(estado=EstadoItem.BAJA,
+                                               motivo_fuera_servicio="Perdido (caso de pérdida)")
+
+    def _danio(self):
+        """Daño registrado al recibir una devolución, como lo deja Circulación en la auditoría."""
+        from apps.auditoria.dominio.models import RegistroAuditoria
+
+        codigo, quien, motivo = DANIO
+        item = self.items[codigo]
+        if RegistroAuditoria.objects.filter(accion="ITEM_DANIADO", entidad_id=item.id, motivo=motivo).exists():
+            return
+        prestamo = Prestamo.objects.filter(item_id=item.id, solicitante_id=self._quien(quien).pk,
+                                           estado=EstadoPrestamo.DEVUELTO).order_by("-fecha_entrega").first()
+        if prestamo is None:
+            return
+        registro = RegistroAuditoria.objects.create(
+            actor_id=self.encargado.pk, accion="ITEM_DANIADO", entidad="Item", entidad_id=item.id, motivo=motivo)
+        RegistroAuditoria.objects.filter(pk=registro.pk).update(   # fecha_hora es auto_now_add
+            fecha_hora=prestamo.fecha_devolucion_real + timedelta(minutes=2))
+
+    def _reportes_guardados(self):
+        """Un reporte guardado de cada tipo, de los últimos 30 días, generado por el administrador."""
+        from apps.reportes.dominio.models import Reporte, TipoReporte
+
+        admin = Cuenta.objects.filter(roles__contains=[RolSistema.ADMINISTRADOR]).order_by("correo").first()
+        hoy = self.ahora.date()
+        for tipo in TipoReporte.values:
+            if not Reporte.objects.filter(tipo=tipo).exists():
+                Reporte.objects.create(tipo=tipo, periodo_inicio=hoy - timedelta(days=30), periodo_fin=hoy,
+                                       generado_por_id=admin.pk)
 
     def _activos(self):
         hoy = self.ahora.date()

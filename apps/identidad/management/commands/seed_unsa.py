@@ -15,7 +15,6 @@ obtiene exactamente las mismas 55 cuentas.
 - Todo o nada: si una cuenta falla, no se guarda ninguna.
 - Las cuentas nuevas se crean con el caso de uso `registrar_cuenta`, igual que
   la pantalla «Registrar usuario» (acta + consentimiento incluidos).
-- Convive con `seed_demo` / `seed_cuentas` (admin@, ana@, diego@…): no las toca.
 
 Correo institucional = 1.ª letra del primer nombre + apellido paterno
 + 1.ª letra del apellido materno, en minúsculas, sin tildes ni espacios:

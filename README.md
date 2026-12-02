@@ -248,23 +248,26 @@ Crea la base de datos `prestamos` en pgAdmin (o con `CREATE DATABASE prestamos;`
 ```bash
 # 5. Tablas y datos de demostración
 python manage.py migrate
-python manage.py seed_demo
-python manage.py seed_unsa        # usuarios del curso: los mismos datos para todo el equipo
+python manage.py seed_entrega     # cuentas del curso (llama a seed_unsa), 20 ítems, políticas, préstamos y datos para los reportes
 
 # 6. ¡Listo!
 python manage.py runserver
 ```
 
-Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña **`demo1234`**):
+> [!IMPORTANT]
+> `seed_entrega` es el único comando de datos: no hace falta correr nada más. Los 5 préstamos activos se crean
+> para el día en que se corre, así que **el día de la revisión córrelo de lunes a viernes entre 08:00 y 19:00**.
+> Se puede repetir sin duplicar nada.
+
+Abre **http://127.0.0.1:8000** e ingresa con cualquier cuenta del curso (contraseña **`unsa2026`**, [lista completa abajo](#-datos-compartidos-del-curso-seed_unsa)). Para probar cada rol:
 
 | Rol | Correo | Para probar |
 |:--|:--|:--|
-| Administrador | `admin@unsa.edu.pe` | Cuentas, políticas, reportes y `/admin/` |
-| Encargado | `encargado@unsa.edu.pe` | Entregas y devoluciones |
-| Supervisor | `supervisor@unsa.edu.pe` | Bandeja de aprobación |
-| Solicitante | `ana@unsa.edu.pe` | Catálogo y reservas (alumna) |
-| Solicitante | `diego@unsa.edu.pe` | Catálogo y reservas (docente) |
-| Solicitante | `pedro@unsa.edu.pe` | Cuenta aún sin validar |
+| Administrador | `rarguellesf@unsa.edu.pe` | Cuentas, políticas, reportes y `/admin/` |
+| Encargado | `jgutierrezc@unsa.edu.pe` | Entregas y devoluciones |
+| Supervisor | `yyarir@unsa.edu.pe` | Bandeja de aprobación (docente del curso) |
+| Solicitante | `jalfarob@unsa.edu.pe` | Catálogo y reservas (alumno) |
+| Solicitante | `acuadrosv@unsa.edu.pe` | Catálogo y reservas (docente) |
 
 > [!NOTE]
 > En desarrollo los correos no se envían: aparecen en la consola donde corre `runserver`.
@@ -294,7 +297,7 @@ python manage.py seed_unsa
 - **Contraseña de todos:** `unsa2026`
 - **Correo:** primera letra del primer nombre + apellido paterno + primera letra del apellido materno, en minúsculas, sin tildes ni espacios. Ej.: *Natalie Marleny Lazo Paxi* → `nlazop@unsa.edu.pe`
 - **DNI, CUI, celular y dirección son inventados.** Todos los perfiles quedan habilitados y con el acta firmada.
-- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de demo (`admin@`, `ana@`, … de `seed_cuentas`, que `seed_demo` carga).
+- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo.
 - Para agregar o cambiar a alguien, se edita el archivo, se sube al repo y **todos** vuelven a correr `python manage.py seed_unsa`.
 
 <details>
@@ -367,8 +370,7 @@ python manage.py seed_unsa
 
 | Comando | Qué hace |
 |:--|:--|
-| `python manage.py seed_catalogo --limpiar` | Vuelve a cargar solo el catálogo de ejemplo |
-| `python manage.py seed_cuentas` | Crea o restablece las cuentas de demostración (única fuente; `seed_demo` lo llama) |
+| `python manage.py seed_entrega` | Datos de la revisión: cuentas del curso, 20 ítems, políticas, préstamos de hoy y datos para los 5 reportes. Es el **único** comando de datos |
 | `python manage.py seed_unsa` | Carga o restablece los usuarios del curso (mismos datos para todos) |
 | `python manage.py expirar_reservas` | Expira reservas no recogidas y avanza la lista de espera |
 | `python manage.py revisar_vencimientos` | Avisa préstamos por vencer y marca los vencidos |

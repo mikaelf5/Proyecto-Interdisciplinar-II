@@ -33,8 +33,8 @@
                             <li class="nav-item"><a class="nav-link" href="{% url 'reportes:historial_persona' user.pk %}">Mi historial</a></li>
                         {% endif %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'notificaciones:mias' %}">Notificaciones</a></li>
-                        {# --- Encargado y administrador --- #}
-                        {% if menu.es_encargado or menu.es_admin %}
+                        {# --- Encargado (Circulación es solo suya: el administrador recibe 403) --- #}
+                        {% if menu.es_encargado %}
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle"
                                    href="#"

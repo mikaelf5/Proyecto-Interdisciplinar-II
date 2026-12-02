@@ -212,7 +212,7 @@ class AplicacionExtendidaTest(TestCase):
         from apps.circulacion.infraestructura.repositorio_django import PrestamoRepositorioImpl
         servicio = PrestamoServicioAplicacion(PrestamoRepositorioImpl())
         with self.assertRaises(ValidationError):
-            servicio.registrar_entrega(EntregaPrestamoDTO(uuid.uuid4(), uuid.uuid4(), TipoGarantia.DNI, terminos_aceptados=True))
+            servicio.registrar_entrega(EntregaPrestamoDTO(uuid.uuid4(), uuid.uuid4(), TipoGarantia.DNI))
 
 class RegistrarEntregaTest(TestCase):
 
@@ -281,7 +281,6 @@ class RegistrarEntregaTest(TestCase):
             reserva_id=reserva_id,
             encargado_id=encargado_id,
             garantia_tipo=TipoGarantia.DNI,
-            terminos_aceptados=True,
             descripcion_condicion="Artículo en buen estado, sin daños visibles."
         )
 
@@ -295,6 +294,9 @@ class RegistrarEntregaTest(TestCase):
         self.assertEqual(prestamo.item_id, item_id)
         self.assertEqual(prestamo.solicitante_id, solicitante_id)
         self.assertEqual(prestamo.estado, EstadoPrestamo.ACTIVO)
+        # Los términos constan aceptados por el solicitante (acta firmada),
+        # sin que el encargado marque nada.
+        self.assertTrue(prestamo.terminos_aceptados)
 
         # Comprobar la fecha de vencimiento.
         vencimiento_esperado = timezone.make_aware(
@@ -319,6 +321,37 @@ class RegistrarEntregaTest(TestCase):
 
         # Comprobar la auditoría.
         auditoria.registrar.assert_called_once()
+
+
+    def test_formulario_de_entrega_no_pide_aceptar_terminos_al_encargado(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        self.assertNotIn("terminos_aceptados", EntregaPrestamoForm().fields)
+
+    def test_entrega_rechaza_solicitante_sin_acta_firmada(self):
+        from apps.circulacion.aplicacion.servicios import PrestamoServicioAplicacion
+        from apps.circulacion.aplicacion.dtos import EntregaPrestamoDTO
+        from apps.circulacion.infraestructura.repositorio_django import PrestamoRepositorioImpl
+        reserva = SimpleNamespace(
+            id=uuid.uuid4(), item_id=uuid.uuid4(), solicitante_id=uuid.uuid4(),
+            categoria_id=uuid.uuid4(), fecha=timezone.localdate() + timedelta(days=1),
+            hora_fin=time(12, 0), estado=EstadoReserva.CONFIRMADA,
+        )
+        reservas = Mock()
+        reservas.obtener.return_value = reserva
+        identidad = Mock()
+        identidad.consultar_habilitacion.return_value = SimpleNamespace(
+            habilitado=False, mensaje="No ha firmado el acta de responsabilidad."
+        )
+        servicio = PrestamoServicioAplicacion(
+            prestamo_repositorio=PrestamoRepositorioImpl(), reservas=reservas,
+            catalogo=Mock(), identidad=identidad, politica_servicio=Mock(), auditoria=Mock(),
+        )
+        with self.assertRaisesMessage(ValidationError, "acta de responsabilidad"):
+            servicio.registrar_entrega(EntregaPrestamoDTO(
+                reserva_id=reserva.id, encargado_id=uuid.uuid4(),
+                garantia_tipo=TipoGarantia.DNI, descripcion_condicion="Buen estado.",
+            ))
+        self.assertFalse(Prestamo.objects.exists())
 
 
 class RegistrarDevolucionTest(TestCase):
@@ -853,3 +886,23 @@ class DevolucionesMuestraVencidosTest(TestCase):
         p.refresh_from_db()
         self.assertEqual(p.estado, EstadoPrestamo.VENCIDO)
         self.assertContains(r, "bg-danger")
+
+
+class EntregaPrestamoFormGarantiaTest(TestCase):
+
+    def test_formulario_de_entrega_ofrece_exactamente_las_garantias_del_dominio(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        self.assertEqual(
+            EntregaPrestamoForm().fields["garantia_tipo"].choices,
+            list(TipoGarantia.choices),
+        )
+
+    def test_formulario_de_entrega_acepta_carne_universitario(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        form = EntregaPrestamoForm(data={
+            "garantia_tipo": TipoGarantia.CARNE_UNIVERSITARIO,
+            "garantia_detalle": "",
+            "terminos_aceptados": True,
+            "descripcion_condicion": "Buen estado.",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
