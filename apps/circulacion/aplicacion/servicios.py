@@ -263,6 +263,15 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
 
         if prestamo.estado != EstadoPrestamo.ACTIVO:
             raise ValidationError("Este préstamo no está activo.")
+        # Verificar que el solicitante siga habilitado para renovar.
+        resultado = self.identidad.consultar_habilitacion(
+            prestamo.solicitante_id
+        )
+
+        if not resultado.habilitado:
+            raise ValidationError(
+                f"No puedes renovar. {resultado.mensaje}"
+            )
 
         if prestamo.esta_vencido():
             raise ValidationError("No puedes renovar un préstamo vencido.")
