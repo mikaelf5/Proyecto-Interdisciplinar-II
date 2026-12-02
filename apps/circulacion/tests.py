@@ -321,6 +321,24 @@ class RegistrarEntregaTest(TestCase):
         auditoria.registrar.assert_called_once()
 
 
+    def test_formulario_de_entrega_ofrece_exactamente_las_garantias_del_dominio(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        self.assertEqual(
+            EntregaPrestamoForm().fields["garantia_tipo"].choices,
+            list(TipoGarantia.choices),
+        )
+
+    def test_formulario_de_entrega_acepta_carne_universitario(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        form = EntregaPrestamoForm(data={
+            "garantia_tipo": TipoGarantia.CARNE_UNIVERSITARIO,
+            "garantia_detalle": "",
+            "terminos_aceptados": True,
+            "descripcion_condicion": "Buen estado.",
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+
+
 class RegistrarDevolucionTest(TestCase):
 
     def crear_servicio_y_prestamo(self):
