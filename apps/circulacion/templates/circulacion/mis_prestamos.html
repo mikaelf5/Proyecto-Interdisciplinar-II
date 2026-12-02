@@ -1,44 +1,68 @@
-
 {% extends "base.html" %}
+{% block title %}Mis préstamos{% endblock %}
 
 {% block content %}
-<h1>Mis préstamos</h1>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Mis préstamos</h1>
+    <a href="{% url 'catalogo:buscar' %}" class="btn btn-primary btn-sm">Reservar un ítem</a>
+</div>
 
-{% if prestamos %}
-    <table>
-        <thead>
-            <tr>
-                <th>Artículo</th>
-                <th>Estado</th>
-                <th>Fecha de entrega</th>
-                <th>Vencimiento</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for registro in prestamos %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
                 <tr>
-                    <td>{{ registro.articulo }}</td>
-                    <td>{{ registro.prestamo.estado }}</td>
-                    <td>{{ registro.prestamo.fecha_entrega }}</td>
-                    <td>{{ registro.prestamo.fecha_vencimiento }}</td>
+                    <th>Artículo</th>
+                    <th>Estado</th>
+                    <th>Entrega</th>
+                    <th>Vencimiento</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for registro in prestamos %}
+                <tr>
+                    <td class="fw-semibold">{{ registro.articulo }}</td>
 
                     <td>
-                        {% if registro.puede_renovar %}
-                            <a href="{% url 'circulacion:renovar_prestamo' registro.prestamo.id %}">
-                                <button type="button">Renovar</button>
-                            </a>
+                        {% if registro.prestamo.estado == "ACTIVO" %}
+                            <span class="badge bg-success">Activo</span>
+                        {% elif registro.prestamo.estado == "VENCIDO" %}
+                            <span class="badge bg-danger">Vencido</span>
+                        {% elif registro.prestamo.estado == "DEVUELTO" %}
+                            <span class="badge bg-secondary">Devuelto</span>
+                        {% elif registro.prestamo.estado == "CERRADO_POR_PERDIDA" %}
+                            <span class="badge bg-dark">Cerrado por pérdida</span>
                         {% else %}
-                            No disponible
+                            <span class="badge bg-light text-dark">{{ registro.prestamo.estado }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-nowrap">{{ registro.prestamo.fecha_entrega|date:"d/m/Y H:i" }}</td>
+
+                    <td class="text-nowrap {% if registro.prestamo.estado == 'VENCIDO' %}text-danger fw-semibold{% endif %}">
+                        {{ registro.prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+                    </td>
+
+                    <td class="text-end">
+                        {% if registro.puede_renovar %}
+                            <a href="{% url 'circulacion:renovar_prestamo' registro.prestamo.id %}"
+                               class="btn btn-sm btn-outline-primary">Renovar</a>
+                        {% else %}
+                            <span class="text-muted small">No disponible</span>
                         {% endif %}
                     </td>
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>No tienes préstamos registrados.</p>
-{% endif %}
-
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        No tienes préstamos registrados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}
