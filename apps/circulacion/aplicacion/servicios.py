@@ -77,13 +77,10 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
         )
         return servicio.registrar_condicion(condicion)
 
-    def _politica(self, prestamo):
-        # Obtener información del ítem.
-        item = self.catalogo.obtener_item(prestamo.item_id)
-
+    def _politica_para(self, categoria_id, solicitante_id):
         # Obtener el tipo de usuario.
         tipo_usuario = self.identidad.tipo_usuario_de(
-            prestamo.solicitante_id
+            solicitante_id
         )
 
         if not tipo_usuario:
@@ -93,7 +90,7 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
 
         # Buscar la política según categoría y tipo de usuario.
         politica = self.politicas.politica_para(
-            item.categoria_id,
+            categoria_id,
             tipo_usuario
         )
 
@@ -103,6 +100,14 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
             )
 
         return politica
+
+    def _politica(self, prestamo):
+        item = self.catalogo.obtener_item(prestamo.item_id)
+
+        return self._politica_para(
+            item.categoria_id,
+            prestamo.solicitante_id
+        )
 
     @transaction.atomic
     def registrar_entrega(self, dto):
@@ -133,10 +138,11 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
         if dto.garantia_tipo == TipoGarantia.OTRO and not dto.garantia_detalle.strip():
             raise ValidationError("Describe la garantía seleccionada.")
 
-        # Buscar la reserva.
+        # Expirar primero las reservas que superaron el tiempo de tolerancia
+        # para evitar entregar reservas que ya deberían estar caducadas.
         self.reservas.expirar_reservas()
 
-        # Buscar la reserva.
+        # Obtener la reserva que se va a entregar.
         reserva = self.reservas.obtener(dto.reserva_id)
 
         if reserva.estado == EstadoReserva.EXPIRADA:
@@ -166,24 +172,11 @@ class PrestamoServicioAplicacion(IPrestamoServicio):
         if self.repositorio.existe_abierto_para_item(reserva.item_id):
             raise ValidationError("El ítem ya tiene un préstamo abierto.")
 
-        # Obtener política y calcular vencimiento.
-        tipo_usuario = self.identidad.tipo_usuario_de(
+        # Validar que exista una política aplicable.
+        self._politica_para(
+            reserva.categoria_id,
             reserva.solicitante_id
         )
-
-        if not tipo_usuario:
-            raise ValidationError(
-                "No se pudo determinar el tipo de usuario del solicitante."
-            )
-
-        politica = self.politicas.politica_para(
-            reserva.categoria_id,
-            tipo_usuario
-        )
-
-        if politica is None:
-            raise ValidationError("No existe una política aplicable.")
-
         # La devolución debe realizarse al terminar la reserva.
         fecha_vencimiento = timezone.make_aware(
             datetime.combine(reserva.fecha, reserva.hora_fin),

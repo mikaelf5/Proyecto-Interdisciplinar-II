@@ -28,7 +28,9 @@ from apps.circulacion.aplicacion.dtos import (
 
 from apps.circulacion.fabrica import prestamo_servicio
 
-
+def _articulo(item):
+    """Texto que ven encargado y solicitante: código + nombre del artículo."""
+    return f"{item.codigo} — {item.nombre}"
 def _revisar_vencimientos():
     """Marca VENCIDO a los préstamos cuya hora ya pasó (y avisa al solicitante).
 
@@ -113,6 +115,10 @@ class RegistrarEntregaView(RolRequeridoMixin, View):
             )
             return redirect("circulacion:entregas_hoy")
 
+        # Obtener los datos del artículo y del solicitante
+        item = servicio.catalogo.obtener_item(reserva.item_id)
+        solicitante = servicio.identidad.obtener_cuenta(reserva.solicitante_id)
+
         form = EntregaPrestamoForm()
 
         return render(
@@ -121,6 +127,8 @@ class RegistrarEntregaView(RolRequeridoMixin, View):
             {
                 "form": form,
                 "reserva": reserva,
+                "item": item,
+                "solicitante": solicitante,
             }
         )
 
@@ -163,12 +171,18 @@ class RegistrarEntregaView(RolRequeridoMixin, View):
             messages.error(request, "No se encontró la reserva.")
             return redirect("circulacion:entregas_hoy")
 
+        # Recuperar los datos para mostrarlos aunque el formulario tenga errores
+        item = servicio.catalogo.obtener_item(reserva.item_id)
+        solicitante = servicio.identidad.obtener_cuenta(reserva.solicitante_id)
+
         return render(
             request,
             "circulacion/registrar_entrega.html",
             {
                 "form": form,
                 "reserva": reserva,
+                "item": item,
+                "solicitante": solicitante,
             }
         )
 class DevolucionesView(RolRequeridoMixin, ListView):
@@ -176,11 +190,6 @@ class DevolucionesView(RolRequeridoMixin, ListView):
 
     template_name = "circulacion/devoluciones.html"
     context_object_name = "prestamos"
-
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.tiene_rol(RolSistema.ENCARGADO):
-            raise PermissionDenied("Se requiere el rol Encargado.")
-        return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
         _revisar_vencimientos()
@@ -193,11 +202,8 @@ class DevolucionesView(RolRequeridoMixin, ListView):
                 prestamo.solicitante_id
             )
 
-            nombre_articulo = (
-                f"{item.codigo} — "
-                f"{item.atributos.get('marca', '')} "
-                f"{item.atributos.get('modelo', '')}"
-            ).strip()
+            nombre_articulo = f"{item.codigo} — {item.nombre}"
+
 
             resultado.append({
                 "prestamo": prestamo,
@@ -218,13 +224,13 @@ class RegistrarDevolucionView(RolRequeridoMixin, View):
     def obtener_prestamo(self, prestamo_id):
         servicio = prestamo_servicio()
 
-        prestamo = next(
-            (
-                p for p in servicio.abiertos()
-                if p.id == prestamo_id
-            ),
-            None
-        )
+        prestamo = servicio.obtener(prestamo_id)
+
+        if prestamo is not None and prestamo.estado not in (
+                EstadoPrestamo.ACTIVO,
+                EstadoPrestamo.VENCIDO
+        ):
+            prestamo = None
 
         return servicio, prestamo
 
@@ -314,11 +320,7 @@ class MisPrestamosView(LoginRequiredMixin, ListView):
         for prestamo in historial:
             item = servicio.catalogo.obtener_item(prestamo.item_id)
 
-            nombre_articulo = (
-                f"{item.codigo} — "
-                f"{item.atributos.get('marca', '')} "
-                f"{item.atributos.get('modelo', '')}"
-            ).strip()
+            nombre_articulo = _articulo(item)
 
             puede_renovar = (
                 prestamo.estado == EstadoPrestamo.ACTIVO
@@ -447,11 +449,7 @@ class PrestamosVencidosView(RolRequeridoMixin, ListView):
                 prestamo.solicitante_id
             )
 
-            nombre_articulo = (
-                f"{item.codigo} — "
-                f"{item.atributos.get('marca', '')} "
-                f"{item.atributos.get('modelo', '')}"
-            ).strip()
+            nombre_articulo = _articulo(item)
 
             # Filtrar por artículo o por los datos del solicitante.
             if busqueda:
@@ -481,4 +479,4 @@ class PrestamosVencidosView(RolRequeridoMixin, ListView):
                 "tiempo_vencido": tiempo_vencido,
             })
 
-        return resultado
+        return resultado

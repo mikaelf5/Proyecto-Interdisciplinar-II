@@ -1,52 +1,92 @@
- {% extends "base.html" %}
+
+{% extends "base.html" %}
+
+{% block title %}Préstamos vencidos{% endblock %}
 
 {% block content %}
+<div class="container-fluid py-4">
 
-<h1>Préstamos vencidos</h1>
+    <h1 class="mb-4">Préstamos vencidos</h1>
 
-<form method="get">
-    <input
-        type="text"
-        name="q"
-        placeholder="Buscar por artículo o solicitante"
-        value="{{ request.GET.q }}"
-    >
-    <button type="submit">Buscar</button>
-    <a href="{% url 'circulacion:prestamos_vencidos' %}">Limpiar</a>
-</form>
+    <!-- Buscador -->
+    <form method="get" class="row g-2 mb-4">
+        <div class="col-md-6">
+            <input
+                type="text"
+                name="q"
+                class="form-control"
+                placeholder="Buscar por artículo o solicitante"
+                value="{{ request.GET.q }}"
+            >
+        </div>
 
-{% if prestamos %}
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">
+                Buscar
+            </button>
+        </div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Artículo</th>
-            <th>Solicitante</th>
-            <th>Fecha de entrega</th>
-            <th>Fecha de vencimiento</th>
-            <th>Tiempo vencido</th>
-            <th>Estado</th>
-        </tr>
-    </thead>
+        <div class="col-auto">
+            <a href="{% url 'circulacion:prestamos_vencidos' %}"
+               class="btn btn-outline-secondary">
+                Limpiar
+            </a>
+        </div>
+    </form>
 
-    <tbody>
-        {% for registro in prestamos %}
-        <tr>
-            <td>{{ registro.articulo }}</td>
-            <td>{{ registro.solicitante }}</td>
-            <td>{{ registro.prestamo.fecha_entrega }}</td>
-            <td>{{ registro.prestamo.fecha_vencimiento }}</td>
-            <td>{{ registro.tiempo_vencido }}</td>
-            <td>{{ registro.prestamo.estado }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+    {% if prestamos %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-3">Artículo</th>
+                        <th class="px-4 py-3">Solicitante</th>
+                        <th class="px-4 py-3">Fecha de entrega</th>
+                        <th class="px-4 py-3">Fecha de vencimiento</th>
+                        <th class="px-4 py-3">Tiempo vencido</th>
+                        <th class="px-4 py-3">Estado</th>
+                    </tr>
+                </thead>
 
-{% else %}
+                <tbody>
+                    {% for registro in prestamos %}
+                        <tr>
+                            <td class="px-4 py-3">
+                                {{ registro.articulo }}
+                            </td>
 
-<p>No se encontraron préstamos vencidos.</p>
+                            <td class="px-4 py-3">
+                                {{ registro.solicitante }}
+                            </td>
 
-{% endif %}
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.fecha_entrega|date:"d/m/Y H:i" }}
+                            </td>
 
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {{ registro.tiempo_vencido }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                <span class="badge bg-danger">
+                                    {{ registro.prestamo.estado }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    {% else %}
+        <div class="alert alert-info mt-3">
+            No se encontraron préstamos vencidos.
+        </div>
+    {% endif %}
+
+</div>
 {% endblock %}

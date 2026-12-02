@@ -16,17 +16,22 @@
     <div class="card shadow-sm">
         <div class="card-body">
 
-            <h5 class="mb-3">Información de la reserva</h5>
+            <h5 class="mb-3">Verificación de la entrega</h5>
 
-            <p>
-                <strong>Reserva:</strong>
-                {{ reserva.id }}
-            </p>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <h6>Artículo solicitado</h6>
+                    <p><strong>{{ item.nombre }}</strong></p>
+                    <p>Código: {{ item.codigo }}</p>
+                    <p>Categoría: {{ item.categoria_nombre }}</p>
+                </div>
 
-            <p>
-                <strong>Artículo:</strong>
-                {{ reserva.item_id }}
-            </p>
+                <div class="col-md-6 mb-3">
+                    <h6>Datos del solicitante</h6>
+                    <p><strong>{{ solicitante.nombres }}</strong></p>
+                    <p>DNI: {{ solicitante.dni }}</p>
+                </div>
+            </div>
 
             <hr>
 

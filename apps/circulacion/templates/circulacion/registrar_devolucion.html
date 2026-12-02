@@ -1,20 +1,52 @@
+
 {% extends "base.html" %}
 
+{% block title %}Registrar devolución{% endblock %}
+
 {% block content %}
-<h1>Registrar devolución</h1>
+<div class="container py-4">
 
-<h3>Información del préstamo</h3>
+    <h1 class="mb-4">Registrar devolución</h1>
 
-<p><strong>Artículo:</strong> {{ item.codigo }} — {{ item.atributos.marca }} {{ item.atributos.modelo }}</p>
-<p><strong>Solicitante:</strong> {{ solicitante }}</p>
-<p><strong>Vencimiento:</strong> {{ prestamo.fecha_vencimiento }}</p>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Información del préstamo</h5>
 
-<form method="post">
-    {% csrf_token %}
+            <p><strong>Artículo:</strong> {{ item.codigo }} — {{ item.nombre }}</p>
+            <p><strong>Solicitante:</strong> {{ solicitante }}</p>
+            <p class="mb-0">
+                <strong>Vencimiento:</strong>
+                {{ prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+            </p>
+        </div>
+    </div>
 
-    {{ form.as_p }}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
 
-    <button type="submit">Confirmar devolución</button>
-    <a href="{% url 'circulacion:devoluciones' %}">Cancelar</a>
-</form>
+                {% include "includes/campo.html" with campo=form.descripcion_condicion %}
+
+                {% for campo in form %}
+                    {% if campo.name != "descripcion_condicion" %}
+                        {% include "includes/campo.html" with campo=campo %}
+                    {% endif %}
+                {% endfor %}
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        Confirmar devolución
+                    </button>
+
+                    <a href="{% url 'circulacion:devoluciones' %}"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
 {% endblock %}
