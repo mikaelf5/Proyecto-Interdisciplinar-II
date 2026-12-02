@@ -1,44 +1,67 @@
 
 {% extends "base.html" %}
 
+{% block title %}Mis préstamos{% endblock %}
+
 {% block content %}
-<h1>Mis préstamos</h1>
+<div class="container-fluid py-4">
 
-{% if prestamos %}
-    <table>
-        <thead>
-            <tr>
-                <th>Artículo</th>
-                <th>Estado</th>
-                <th>Fecha de entrega</th>
-                <th>Vencimiento</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
+    <h1 class="mb-4">Mis préstamos</h1>
 
-        <tbody>
-            {% for registro in prestamos %}
-                <tr>
-                    <td>{{ registro.articulo }}</td>
-                    <td>{{ registro.prestamo.estado }}</td>
-                    <td>{{ registro.prestamo.fecha_entrega }}</td>
-                    <td>{{ registro.prestamo.fecha_vencimiento }}</td>
+    {% if prestamos %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="px-4 py-3">Artículo</th>
+                        <th class="px-4 py-3">Estado</th>
+                        <th class="px-4 py-3">Fecha de entrega</th>
+                        <th class="px-4 py-3">Vencimiento</th>
+                        <th class="px-4 py-3 text-center">Acción</th>
+                    </tr>
+                </thead>
 
-                    <td>
-                        {% if registro.puede_renovar %}
-                            <a href="{% url 'circulacion:renovar_prestamo' registro.prestamo.id %}">
-                                <button type="button">Renovar</button>
-                            </a>
-                        {% else %}
-                            No disponible
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>No tienes préstamos registrados.</p>
-{% endif %}
+                <tbody>
+                    {% for registro in prestamos %}
+                        <tr>
+                            <td class="px-4 py-3">
+                                {{ registro.articulo }}
+                            </td>
 
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.estado }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.fecha_entrega|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td class="px-4 py-3 text-center">
+                                {% if registro.puede_renovar %}
+                                    <a
+                                        href="{% url 'circulacion:renovar_prestamo' registro.prestamo.id %}"
+                                        class="btn btn-primary btn-sm">
+                                        Renovar
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">No disponible</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    {% else %}
+        <div class="alert alert-info mt-3">
+            No tienes préstamos registrados.
+        </div>
+    {% endif %}
+
+</div>
 {% endblock %}
