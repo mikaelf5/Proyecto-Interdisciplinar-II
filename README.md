@@ -269,6 +269,14 @@ Abre **http://127.0.0.1:8000** e ingresa con una de estas cuentas (contraseña *
 > [!NOTE]
 > En desarrollo los correos no se envían: aparecen en la consola donde corre `runserver`.
 
+> [!WARNING]
+> **¿Corriste `migrate` en la rama `feat/identidad-usuarios`?** Esa rama (ya borrada) traía una migración `identidad.0003_correo_institucional` que no existe en `main`; su contenido está en `0004_correo_institucional`. En `main`, `migrate` funciona igual, pero queda un registro huérfano en tu base. Para limpiarlo:
+>
+> ```bash
+> python manage.py shell -c "from django.db.migrations.recorder import MigrationRecorder as M; M.Migration.objects.filter(app='identidad', name='0003_correo_institucional').delete()"
+> python manage.py migrate
+> ```
+
 ### 👥 Datos compartidos del curso (`seed_unsa`)
 
 Para que **todos tengamos los mismos datos** en la base local, el comando `seed_unsa` carga a las personas reales del curso con datos personales **ficticios pero fijos** (están escritos en [`apps/identidad/management/commands/seed_unsa.py`](apps/identidad/management/commands/seed_unsa.py), no se generan al azar).
