@@ -1,29 +1,55 @@
-```django
+
 {% extends "base.html" %}
 
+{% block title %}Renovar préstamo{% endblock %}
+
 {% block content %}
+<div class="container py-4">
 
-<h1>Renovar préstamo</h1>
+    <h1 class="mb-4">Renovar préstamo</h1>
 
-<p><strong>Artículo:</strong> {{ item.codigo }}</p>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Información del préstamo</h5>
 
-<p><strong>Vencimiento actual:</strong>
-    {{ prestamo.fecha_vencimiento }}
-</p>
+            <p>
+                <strong>Artículo:</strong>
+                {{ item.codigo }} — {{ item.nombre }}
+            </p>
 
-<p>Selecciona la nueva hora de devolución.</p>
+            <p class="mb-0">
+                <strong>Vencimiento actual:</strong>
+                {{ prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+            </p>
+        </div>
+    </div>
 
-<form method="post">
-    {% csrf_token %}
+    <div class="card shadow-sm">
+        <div class="card-body">
 
-    {{ form.as_p }}
+            <p class="mb-3">Selecciona la nueva hora de devolución.</p>
 
-    <button type="submit">Confirmar renovación</button>
+            <form method="post">
+                {% csrf_token %}
 
-    <a href="{% url 'circulacion:mis_prestamos' %}">
-        <button type="button">Cancelar</button>
-    </a>
-</form>
+                {% for campo in form %}
+                    {% include "includes/campo.html" with campo=campo %}
+                {% endfor %}
 
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-success">
+                        Confirmar renovación
+                    </button>
+
+                    <a href="{% url 'circulacion:mis_prestamos' %}"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+</div>
 {% endblock %}
-```

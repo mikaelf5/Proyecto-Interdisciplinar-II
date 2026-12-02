@@ -1,39 +1,70 @@
 {% extends "base.html" %}
 
-{% block content %}
-<h1>Devoluciones pendientes</h1>
+{% block title %}Devoluciones{% endblock %}
 
-{% if prestamos %}
-    <table>
-        <thead>
-            <tr>
-                <th>Artículo</th>
-                <th>Solicitante</th>
-                <th>Estado</th>
-                <th>Fecha de vencimiento</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for registro in prestamos %}
-                <tr>
-                    <td>{{ registro.articulo }}</td>
-                    <td>{{ registro.solicitante }}</td>
-                    <td>
-                        {% if registro.vencido %}<span class="badge bg-danger">{{ registro.estado }}</span>
-                        {% else %}<span class="badge bg-success">{{ registro.estado }}</span>{% endif %}
-                    </td>
-                    <td>{{ registro.prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}</td>
-                    <td>
-                        <a href="{% url 'circulacion:registrar_devolucion' registro.prestamo.id %}">
-                            Registrar devolución
-                        </a>
-                    </td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% else %}
-    <p>No hay préstamos pendientes de devolución.</p>
-{% endif %}
-{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+
+    <h1 class="mb-4">Devoluciones pendientes</h1>
+
+    {% if prestamos %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">Artículo</th>
+                        <th scope="col" class="px-4 py-3">Solicitante</th>
+                        <th scope="col" class="px-4 py-3">Estado</th>
+                        <th scope="col" class="px-4 py-3">Fecha de vencimiento</th>
+                        <th scope="col" class="px-4 py-3 text-center">Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for registro in prestamos %}
+                        <tr>
+                            <td class="px-4 py-3">
+                                {{ registro.articulo }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {{ registro.solicitante }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {% if registro.vencido %}
+                                    <span class="badge bg-danger">
+                                        {{ registro.estado }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success">
+                                        {{ registro.estado }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                {{ registro.prestamo.fecha_vencimiento|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td class="px-4 py-3 text-center">
+                                <a class="btn btn-primary btn-sm"
+                                   href="{% url 'circulacion:registrar_devolucion' registro.prestamo.id %}">
+                                    Registrar devolución
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    {% else %}
+        <div class="alert alert-info mt-3">
+            No hay préstamos pendientes de devolución.
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
