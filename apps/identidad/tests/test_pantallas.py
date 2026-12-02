@@ -357,6 +357,20 @@ class MenuPorRolTests(TestCase):
             html
         )
 
+    def test_superusuario_ve_solo_los_roles_que_tiene(self):
+        self.client.force_login(crear("root@unsa.edu.pe", "70000201", [RolSistema.ADMINISTRADOR],
+                                      is_superuser=True, is_staff=True))
+        html = self.client.get(reverse("identidad:mi_perfil")).content.decode()
+        self.assertIn(f'href="{reverse("identidad:cuentas")}"', html)
+        for url in (reverse("reservas:bandeja_supervisor"), reverse("reservas:mias")):
+            self.assertNotIn(f'href="{url}"', html)
+
+    def test_superusuario_sin_roles_ve_el_menu_de_administrador(self):
+        self.client.force_login(crear("root@unsa.edu.pe", "70000202", [], is_superuser=True, is_staff=True))
+        html = self.client.get(reverse("identidad:mi_perfil")).content.decode()
+        self.assertIn(f'href="{reverse("identidad:cuentas")}"', html)
+        self.assertNotIn(f'href="{reverse("reservas:bandeja_supervisor")}"', html)
+
     def test_supervisor_ve_su_bandeja(self):
         html = self.menu(RolSistema.SUPERVISOR)
 
