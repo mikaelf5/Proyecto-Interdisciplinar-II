@@ -248,11 +248,16 @@ Crea la base de datos `prestamos` en pgAdmin (o con `CREATE DATABASE prestamos;`
 ```bash
 # 5. Tablas y datos de demostración
 python manage.py migrate
-python manage.py seed_entrega     # usuarios del curso (seed_unsa), catálogo, políticas y préstamos
+python manage.py seed_entrega     # cuentas del curso (llama a seed_unsa), 20 ítems, políticas, préstamos y datos para los reportes
 
 # 6. ¡Listo!
 python manage.py runserver
 ```
+
+> [!IMPORTANT]
+> `seed_entrega` es el único comando de datos: no hace falta correr nada más. Los 5 préstamos activos se crean
+> para el día en que se corre, así que **el día de la revisión córrelo de lunes a viernes entre 08:00 y 19:00**.
+> Se puede repetir sin duplicar nada.
 
 Abre **http://127.0.0.1:8000** e ingresa con cualquier cuenta del curso (contraseña **`unsa2026`**, [lista completa abajo](#-datos-compartidos-del-curso-seed_unsa)). Para probar cada rol:
 
@@ -365,7 +370,7 @@ python manage.py seed_unsa
 
 | Comando | Qué hace |
 |:--|:--|
-| `python manage.py seed_entrega` | Datos de la revisión: cuentas del curso, 20 ítems, políticas y préstamos de hoy |
+| `python manage.py seed_entrega` | Datos de la revisión: cuentas del curso, 20 ítems, políticas, préstamos de hoy y datos para los 5 reportes. Es el **único** comando de datos |
 | `python manage.py seed_unsa` | Carga o restablece los usuarios del curso (mismos datos para todos) |
 | `python manage.py expirar_reservas` | Expira reservas no recogidas y avanza la lista de espera |
 | `python manage.py revisar_vencimientos` | Avisa préstamos por vencer y marca los vencidos |
