@@ -49,11 +49,6 @@ class EntregaPrestamoForm(forms.Form):
         })
     )
 
-    terminos_aceptados = forms.BooleanField(
-        required=True,
-        label="Acepto los términos y condiciones"
-    )
-
     descripcion_condicion = forms.CharField(
         label="Estado físico del artículo",
         widget=forms.Textarea(attrs={
