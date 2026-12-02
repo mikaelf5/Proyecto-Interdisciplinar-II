@@ -192,11 +192,11 @@ stateDiagram-v2
 </details>
 
 <details>
-<summary><b>Modelo de datos</b></summary>
+<summary><b>Modelo de dominio</b></summary>
 <br>
 <p align="center">
-  <img src="docs/er_diagram.png" alt="Diagrama entidad-relación" width="100%">
-  <br><sub>Base de datos <code>prestamos</code> · tablas <code>&lt;app&gt;_&lt;modelo&gt;</code>, por ejemplo <code>catalogo_item</code> o <code>identidad_cuenta</code></sub>
+  <img src="docs/modelo_dominio.png" alt="Modelo de dominio" width="100%">
+  <br><sub>Modelo de dominio del sistema de préstamos · contextos: Identidad y Acceso, Catálogo, Reservas, Circulación, Políticas, Sanciones, Pérdidas, Notificaciones, Reportes y Auditoría</sub>
 </p>
 </details>
 
@@ -271,14 +271,6 @@ Abre **http://127.0.0.1:8000** e ingresa con cualquier cuenta del curso (contras
 
 > [!NOTE]
 > En desarrollo los correos no se envían: aparecen en la consola donde corre `runserver`.
-
-> [!WARNING]
-> **¿Corriste `migrate` en la rama `feat/identidad-usuarios`?** Esa rama (ya borrada) traía una migración `identidad.0003_correo_institucional` que no existe en `main`; su contenido está en `0004_correo_institucional`. En `main`, `migrate` funciona igual, pero queda un registro huérfano en tu base. Para limpiarlo:
->
-> ```bash
-> python manage.py shell -c "from django.db.migrations.recorder import MigrationRecorder as M; M.Migration.objects.filter(app='identidad', name='0003_correo_institucional').delete()"
-> python manage.py migrate
-> ```
 
 ### 👥 Datos compartidos del curso (`seed_unsa`)
 
@@ -419,7 +411,7 @@ Proyecto-Interdisciplinar-II/
 |:--|:--|
 | [**Reglas del sistema**](docs/reglas_del_sistema.md) | Dónde vive cada regla: políticas, dominio y base de datos |
 | [**Mapa frontend → backend**](docs/mapa_frontend_backend.md) | Qué código se ejecuta al presionar cada botón |
-| [**Diagrama entidad-relación**](docs/er_diagram.png) | Tablas y relaciones de la base de datos |
+| [**Modelo de dominio**](docs/modelo_dominio.png) | Entidades, atributos y relaciones de cada contexto |
 
 <br>
 
