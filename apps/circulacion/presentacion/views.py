@@ -135,7 +135,6 @@ class RegistrarEntregaView(RolRequeridoMixin, View):
                 encargado_id=request.user.id,
                 garantia_tipo=datos["garantia_tipo"],
                 garantia_detalle=datos["garantia_detalle"],
-                terminos_aceptados=datos["terminos_aceptados"],
                 descripcion_condicion=datos["descripcion_condicion"],
             )
 

@@ -19,7 +19,6 @@ class EntregaPrestamoDTO:
     encargado_id: UUID
     garantia_tipo: str
     garantia_detalle: str = ""
-    terminos_aceptados: bool = False
     descripcion_condicion: str = ""
 
 @dataclass(frozen=True)
