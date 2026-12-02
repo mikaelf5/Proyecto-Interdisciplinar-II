@@ -18,6 +18,12 @@ from .models import Sancion, TipoSancion
 from .servicios import ESTADOS, LEVANTADA, VIGENTE, con_estado
 
 
+def _actualizar_etiqueta(solicitante_id):
+    """Identidad recalcula la etiqueta (Sancionado/Baneado) apenas cambia una sanción."""
+    from apps.identidad.fabrica import cuenta_servicio
+    cuenta_servicio().actualizar_etiqueta(solicitante_id)
+
+
 class _SoloPersonal(RolRequeridoMixin):
     """Solo el personal autorizado puede entrar (RF-B5, RNF-1)."""
 
@@ -115,6 +121,7 @@ class SancionCreateView(_SoloPersonal, CreateView):
             self.request, TipoAccion.SANCION, "Sancion", s.pk,
             f"{s.get_tipo_display()}: {s.motivo}",
         )
+        _actualizar_etiqueta(s.solicitante_id)
         messages.success(self.request, "Sanción registrada y anotada en la auditoría.")
         return response
 
@@ -134,6 +141,7 @@ class SancionUpdateView(_SoloPersonal, UpdateView):
             self.request, TipoAccion.SANCION, "Sancion", self.object.pk,
             f"Sanción modificada: {self.object.motivo}",
         )
+        _actualizar_etiqueta(self.object.solicitante_id)
         messages.success(self.request, "Sanción actualizada.")
         return response
 
@@ -162,6 +170,7 @@ class SancionLevantarView(_SoloPersonal, View):
         sancion.levantar()
         auditar(request, TipoAccion.SANCION, "Sancion", sancion.pk,
                 f"Sanción levantada: {motivo}")
+        _actualizar_etiqueta(sancion.solicitante_id)
         messages.success(request, "Sanción levantada.")
         return redirect("sanciones:lista")
 
@@ -178,6 +187,7 @@ class SancionDeleteView(_SoloPersonal, DeleteView):
         response = super().form_valid(form)
         auditar(self.request, TipoAccion.SANCION, "Sancion", pk,
                 f"Sanción eliminada: {descripcion}")
+        _actualizar_etiqueta(s.solicitante_id)
         messages.success(self.request, "Sanción eliminada.")
         return response
 
