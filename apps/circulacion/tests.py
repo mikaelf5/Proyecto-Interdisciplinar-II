@@ -941,3 +941,39 @@ class EntregaPrestamoFormGarantiaTest(TestCase):
         form = EntregaPrestamoForm(data=self._datos_entrega(garantia_detalle="texto suelto"))
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["garantia_detalle"], "")
+
+
+class AccesoDevolucionesTest(TestCase):
+    """Devoluciones usa la misma regla que las demás vistas (RolRequeridoMixin)."""
+
+    def setUp(self):
+        from django.urls import reverse
+        self.url = reverse("circulacion:devoluciones")
+
+    def _cuenta(self, roles):
+        from apps.sanciones.tests.helpers import crear_cuenta
+        return crear_cuenta(roles=roles)
+
+    def test_sin_sesion_redirige_al_login_y_no_da_500(self):
+        from django.conf import settings
+        from django.shortcuts import resolve_url
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(respuesta["Location"].startswith(resolve_url(settings.LOGIN_URL)))
+
+    def test_encargado_entra(self):
+        from apps.common.choices import RolSistema
+        self.client.force_login(self._cuenta([RolSistema.ENCARGADO]))
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_superusuario_entra(self):
+        from django.contrib.auth import get_user_model
+        admin = get_user_model().objects.create_superuser(
+            "root@unsa.edu.pe", "Root", "79999999", "clave123")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_sin_rol_de_encargado_recibe_403(self):
+        from apps.common.choices import RolSistema
+        self.client.force_login(self._cuenta([RolSistema.SOLICITANTE]))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
