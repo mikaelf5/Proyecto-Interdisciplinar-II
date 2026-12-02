@@ -28,8 +28,6 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.catalogo.management.commands.seed_catalogo import CATEGORIAS
-from apps.catalogo.management.commands.seed_demo import POLITICAS
 from apps.catalogo.models import Categoria, CondicionFisica, Item
 from apps.circulacion.dominio.models import Prestamo
 from apps.common.choices import (
@@ -39,6 +37,54 @@ from apps.identidad.models import Cuenta, PerfilSolicitante
 from apps.reservas.dominio.horario import HorarioAtencion
 from apps.reservas.dominio.models import Reserva
 from apps.sanciones.dominio.models import Sancion, TipoSancion
+
+# Categorías del catálogo y los atributos que lleva cada ítem.
+CATEGORIAS = {
+    "Libros": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "titulo": {"tipo": "texto", "requerido": True},
+            "autor": {"tipo": "texto", "requerido": True},
+            "isbn": {"tipo": "texto", "requerido": False},
+            "editorial": {"tipo": "texto", "requerido": False},
+            "anio": {"tipo": "entero", "requerido": False},
+        },
+    },
+    "Equipos": {
+        "es_especial": True,
+        "definicion_atributos": {
+            "nombre": {"tipo": "texto", "requerido": True},
+            "marca": {"tipo": "texto", "requerido": True},
+            "modelo": {"tipo": "texto", "requerido": False},
+            "numero_serie": {"tipo": "texto", "requerido": True},
+        },
+    },
+    "Indumentaria": {
+        "es_especial": False,
+        "definicion_atributos": {
+            "prenda": {"tipo": "texto", "requerido": True},
+            "talla": {"tipo": "opcion", "requerido": True, "opciones": ["XS", "S", "M", "L", "XL"]},
+            "color": {"tipo": "texto", "requerido": False},
+        },
+    },
+}
+
+# Políticas: (categoría, tipo de usuario) → duración máx. (horas), renovaciones, antelación máx. (días),
+#   límite global  = máximo de reservas vigentes en total (4 para todos),
+#   límite por tipo = máximo de esa clase de ítem (ítems especiales: 1 a la vez).
+# Duración máxima: Equipos 3 h, Libros 4 h, Indumentaria 5 h.
+# Duración mínima (15 min) y anticipación mínima (30 min): reservas/dominio/horario.py.
+POLITICAS = {
+    ("Libros", TipoUsuario.ALUMNO): (4, 2, 7, 4, 4),
+    ("Libros", TipoUsuario.DOCENTE): (4, 2, 7, 4, 4),
+    ("Libros", TipoUsuario.ADMINISTRATIVO): (4, 1, 7, 4, 4),
+    ("Equipos", TipoUsuario.ALUMNO): (3, 1, 3, 4, 1),
+    ("Equipos", TipoUsuario.DOCENTE): (3, 1, 7, 4, 1),
+    ("Equipos", TipoUsuario.ADMINISTRATIVO): (3, 1, 3, 4, 1),
+    ("Indumentaria", TipoUsuario.ALUMNO): (5, 1, 3, 4, 4),
+    ("Indumentaria", TipoUsuario.DOCENTE): (5, 1, 7, 4, 4),
+    ("Indumentaria", TipoUsuario.ADMINISTRATIVO): (5, 1, 3, 4, 4),
+}
 
 # código, categoría, atributos (todos los de su categoría)
 ITEMS = [

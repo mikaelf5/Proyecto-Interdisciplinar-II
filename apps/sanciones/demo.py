@@ -1,6 +1,6 @@
-"""Datos de demo de Sanciones (los usa `seed_demo` de Micaela).
+"""Datos de demo de Sanciones.
 
-Uso, dentro de seed_demo:
+Uso:
     from apps.sanciones.demo import cargar_demo
     cargar_demo(encargado, ana, diego)
 
