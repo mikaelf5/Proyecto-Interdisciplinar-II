@@ -57,14 +57,6 @@ class EtiquetaEstado(models.TextChoices):
     SANCIONADO = "SANCIONADO", "Sancionado"
     BANEADO = "BANEADO", "Baneado"
 
-class EstadoSolicitud(models.TextChoices):
-    PENDIENTE = "PENDIENTE", "Pendiente"
-    EN_ESPERA_SUPERVISOR = "EN_ESPERA_SUPERVISOR", "En espera de supervisor"
-    APROBADA = "APROBADA", "Aprobada"
-    RECHAZADA = "RECHAZADA", "Rechazada"
-    CANCELADA = "CANCELADA", "Cancelada"
-
-
 class EstadoPrestamo(models.TextChoices):
     ACTIVO = "ACTIVO", "Activo"
     VENCIDO = "VENCIDO", "Vencido"

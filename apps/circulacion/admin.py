@@ -1,21 +1,6 @@
 from django.contrib import admin
 
-from .models import Solicitud, Prestamo
-
-
-@admin.register(Solicitud)
-class SolicitudAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "solicitante_id",
-        "fecha_inicio",
-        "fecha_fin",
-        "estado",
-    )
-
-    list_filter = ("estado",)
-    search_fields = ("solicitante_id",)
-    readonly_fields = ("id", "creado_en", "actualizado_en")
+from .models import Prestamo
 
 
 @admin.register(Prestamo)

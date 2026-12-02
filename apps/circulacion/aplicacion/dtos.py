@@ -1,17 +1,8 @@
 """Objetos de transferencia del contexto Circulación."""
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 from uuid import UUID
 from typing import Optional
-
-@dataclass(frozen=True)
-class SolicitudDTO:
-    item_id: UUID | None
-    categoria_id: UUID | None
-    solicitante_id: UUID
-    fecha_inicio: date
-    fecha_fin: date
-    finalidad: str = ""
 
 @dataclass(frozen=True)
 class EntregaPrestamoDTO:
