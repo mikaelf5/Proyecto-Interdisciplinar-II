@@ -286,7 +286,7 @@ python manage.py seed_unsa
 - **Contraseña de todos:** `unsa2026`
 - **Correo:** primera letra del primer nombre + apellido paterno + primera letra del apellido materno, en minúsculas, sin tildes ni espacios. Ej.: *Natalie Marleny Lazo Paxi* → `nlazop@unsa.edu.pe`
 - **DNI, CUI, celular y dirección son inventados.** Todos los perfiles quedan habilitados y con el acta firmada.
-- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de demo (`admin@`, `ana@`, … de `seed_demo`).
+- Se puede correr las veces que quieras: si alguien cambió algo, lo deja otra vez como está en el archivo. No toca las cuentas de demo (`admin@`, `ana@`, … de `seed_cuentas`, que `seed_demo` carga).
 - Para agregar o cambiar a alguien, se edita el archivo, se sube al repo y **todos** vuelven a correr `python manage.py seed_unsa`.
 
 <details>
@@ -360,7 +360,7 @@ python manage.py seed_unsa
 | Comando | Qué hace |
 |:--|:--|
 | `python manage.py seed_catalogo --limpiar` | Vuelve a cargar solo el catálogo de ejemplo |
-| `python manage.py seed_cuentas` | Restablece las cuentas de demostración |
+| `python manage.py seed_cuentas` | Crea o restablece las cuentas de demostración (única fuente; `seed_demo` lo llama) |
 | `python manage.py seed_unsa` | Carga o restablece los usuarios del curso (mismos datos para todos) |
 | `python manage.py expirar_reservas` | Expira reservas no recogidas y avanza la lista de espera |
 | `python manage.py revisar_vencimientos` | Avisa préstamos por vencer y marca los vencidos |

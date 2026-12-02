@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from django.core import mail
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -445,3 +445,24 @@ class SeedCuentasTests(TestCase):
         call_command("seed_cuentas", stdout=open(os.devnull, "w"))
         call_command("seed_demo", stdout=open(os.devnull, "w"))
         self.assertEqual(Cuenta.objects.count(), 6)
+
+    def test_seed_demo_usa_las_mismas_cuentas(self):
+        call_command("seed_demo", stdout=open(os.devnull, "w"))
+        self.assertEqual(Cuenta.objects.count(), 6)
+        self.assertEqual(Cuenta.objects.get(correo="ana@unsa.edu.pe").dni, "79000002")
+        admin = Cuenta.objects.get(correo="admin@unsa.edu.pe")
+        self.assertFalse(admin.is_superuser)
+        self.assertTrue(admin.is_staff)
+
+    def test_restablece_nombre_y_dni(self):
+        call_command("seed_cuentas", stdout=open(os.devnull, "w"))
+        Cuenta.objects.filter(correo="ana@unsa.edu.pe").update(nombres="Otra", dni="71234567")
+        call_command("seed_cuentas", stdout=open(os.devnull, "w"))
+        ana = Cuenta.objects.get(correo="ana@unsa.edu.pe")
+        self.assertEqual((ana.nombres, ana.dni), ("Ana Alumna", "79000002"))
+
+    def test_dni_ocupado_por_otra_cuenta_no_carga_nada(self):
+        crear("otra@unsa.edu.pe", "79000002", [RolSistema.SOLICITANTE])
+        with self.assertRaisesMessage(CommandError, "79000002"):
+            call_command("seed_cuentas", stdout=open(os.devnull, "w"))
+        self.assertEqual(Cuenta.objects.count(), 1)
