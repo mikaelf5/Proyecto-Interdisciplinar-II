@@ -8,7 +8,7 @@ from collections import Counter
 from django.utils import timezone
 
 from apps.auditoria.models import TipoAccion
-from apps.reportes.dominio.datos import DatosReporte, Grafico, Seccion, Soles
+from apps.reportes.dominio.datos import DatosReporte, Seccion, Soles
 from apps.reportes.dominio.exportador import CONTENT_TYPES, EXTENSIONES, FORMATOS
 from apps.sanciones.servicios import estado_de, fecha_fin
 
@@ -34,14 +34,6 @@ def _resultado(p, ahora):
             return f"Devuelto con atraso ({_duracion(p.fecha_devolucion_real - p.fecha_vencimiento)})"
         return f"Sin devolver (atrasado {_duracion(ahora - p.fecha_vencimiento)})"
     return RESULTADOS[clase]
-
-
-def _grafico_prestamos(cuenta):
-    return Grafico(
-        "doughnut", "Resultado de los préstamos",
-        ["A tiempo", "Con atraso", "En curso", "Cerrados por pérdida"],
-        [cuenta["a_tiempo"], cuenta["con_atraso"], cuenta["en_curso"], cuenta["perdido"]],
-    )
 
 
 def _sello(datos, ahora, nombre):
@@ -134,7 +126,6 @@ class HistorialServicio:
                 ("Sanciones vigentes", estados.count("vigente")),
                 ("Casos de pérdida", len(perdidas)),
             ],
-            grafico=_grafico_prestamos(cuenta),
             secciones=[
                 Seccion("Préstamos", ["Entrega", "Vencimiento", "Devolución", "Ítem", "Resultado"],
                         filas_prestamos, "No tiene préstamos."),
@@ -197,7 +188,6 @@ class HistorialServicio:
                 ("Pérdidas", len(perdidas)),
                 ("Daños registrados", len(danios)),
             ],
-            grafico=_grafico_prestamos(cuenta),
             secciones=[
                 Seccion("Préstamos", ["Entrega", "Vencimiento", "Devolución", "Solicitante", "DNI",
                                       "Resultado"], filas_prestamos, "Este ítem no se ha prestado."),

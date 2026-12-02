@@ -36,13 +36,6 @@ def _descarga(contenido, content_type, nombre):
     return respuesta
 
 
-def _grafico(datos):
-    g = datos.grafico
-    if g and any(g.valores):
-        return {"tipo": g.tipo, "titulo": g.titulo, "etiquetas": g.etiquetas, "valores": g.valores}
-    return None
-
-
 # ---------------------------------------------------------------------------
 # Persona
 # ---------------------------------------------------------------------------
@@ -81,7 +74,7 @@ class HistorialPersonaView(LoginRequiredMixin, TemplateView):
         except HistorialNoEncontrado:
             raise Http404("La persona no existe.")
         ctx.update(
-            datos=datos, grafico=_grafico(datos), tipo="persona", objeto_id=cuenta_id,
+            datos=datos, tipo="persona", objeto_id=cuenta_id,
             ve_todo=ve_todos_los_historiales(self.request.user),
             es_propio=self.request.user.pk == cuenta_id,
         )
@@ -128,7 +121,7 @@ class HistorialItemView(_SoloPersonal, TemplateView):
             datos = historial_servicio().de_item(item_id, pedido_por_id=self.request.user.pk)
         except HistorialNoEncontrado:
             raise Http404("El ítem no existe.")
-        ctx.update(datos=datos, grafico=_grafico(datos), tipo="item", objeto_id=item_id, ve_todo=True)
+        ctx.update(datos=datos, tipo="item", objeto_id=item_id, ve_todo=True)
         return ctx
 
 

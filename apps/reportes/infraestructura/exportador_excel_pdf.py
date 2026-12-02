@@ -15,10 +15,6 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-from reportlab.graphics.charts.barcharts import HorizontalBarChart
-from reportlab.graphics.charts.legends import Legend
-from reportlab.graphics.charts.piecharts import Pie
-from reportlab.graphics.shapes import Drawing, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -28,7 +24,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from apps.reportes.dominio.datos import AVISO_DATOS_PERSONALES, Porcentaje, Soles, como_texto
 from apps.reportes.dominio.exportador import EXCEL, IExportador
 
-COLORES_GRAFICO = ["#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#7c3aed", "#0891b2", "#64748b"]
 
 FORMATO_FECHA = "DD/MM/YYYY"
 FORMATO_FECHA_HORA = "DD/MM/YYYY HH:MM"
@@ -127,55 +122,6 @@ def _p(valor, estilo):
     return Paragraph(escape(como_texto(valor)), estilo)
 
 
-def _grafico_pdf(grafico, ancho):
-    """Dibujo de reportlab para el gráfico del reporte (o None si no hay datos)."""
-    if grafico is None or not grafico.valores or not any(grafico.valores):
-        return None
-    alto = 6 * cm
-    dibujo = Drawing(ancho, alto + 0.8 * cm)
-    dibujo.add(String(0, alto + 0.3 * cm, grafico.titulo, fontName="Helvetica-Bold", fontSize=10))
-    if grafico.tipo == "doughnut":
-        lado = alto - 0.4 * cm
-        torta = Pie()
-        torta.x, torta.y, torta.width, torta.height = 0.5 * cm, 0.2 * cm, lado, lado
-        torta.data = [v or 0 for v in grafico.valores]
-        torta.slices.strokeColor = colors.white
-        torta.slices.strokeWidth = 1.5
-        leyenda = Legend()
-        leyenda.x, leyenda.y = lado + 1.5 * cm, alto - 0.8 * cm
-        leyenda.fontName, leyenda.fontSize = "Helvetica", 8
-        leyenda.alignment = "right"
-        leyenda.columnMaximum = 10   # una sola columna
-        pares = []
-        for i, (etiqueta, valor) in enumerate(zip(grafico.etiquetas, grafico.valores)):
-            color = colors.HexColor(COLORES_GRAFICO[i % len(COLORES_GRAFICO)])
-            torta.slices[i].fillColor = color
-            pares.append((color, f"{etiqueta}: {valor}"))
-        leyenda.colorNamePairs = pares
-        dibujo.add(torta)
-        dibujo.add(leyenda)
-    else:
-        barras = HorizontalBarChart()
-        etiquetas = [e[:32] for e in grafico.etiquetas][::-1]   # el mayor arriba
-        barras.x, barras.y = 5.5 * cm, 0.2 * cm
-        barras.width, barras.height = ancho - 7 * cm, alto - 0.4 * cm
-        barras.data = [list(grafico.valores)[::-1]]
-        barras.categoryAxis.categoryNames = etiquetas
-        barras.categoryAxis.labels.fontName = "Helvetica"
-        barras.categoryAxis.labels.fontSize = 7
-        barras.valueAxis.valueMin = 0
-        barras.valueAxis.labels.fontName = "Helvetica"
-        barras.valueAxis.labels.fontSize = 7
-        barras.bars[0].fillColor = colors.HexColor(COLORES_GRAFICO[0])
-        barras.bars[0].strokeColor = None
-        barras.barLabelFormat = "%d"
-        barras.barLabels.fontName = "Helvetica"
-        barras.barLabels.fontSize = 7
-        barras.barLabels.nudge = 8
-        dibujo.add(barras)
-    return dibujo
-
-
 def _tabla_pdf(columnas, filas, celda, cabecera, ancho_util):
     datos_tabla = [[_p(c, cabecera) for c in columnas]]
     datos_tabla += [[_p(v, celda) for v in f] for f in filas]
@@ -223,10 +169,6 @@ def a_pdf(datos):
     )
     resumen.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.3, colors.lightgrey)]))
     elementos += [resumen, Spacer(1, 0.6 * cm)]
-
-    dibujo = _grafico_pdf(datos.grafico, pagina[0] - 3 * cm)
-    if dibujo is not None:
-        elementos += [dibujo, Spacer(1, 0.6 * cm)]
 
     ancho_util = pagina[0] - 3 * cm
     if datos.secciones:

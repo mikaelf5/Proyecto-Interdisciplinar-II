@@ -78,13 +78,13 @@ acción (con su ID abreviado), y la paginación conserva los filtros.
 Cinco reportes por periodo (RF-I1), todos exportables a **Excel y PDF** (RF-I2). Solo el **Administrador**
 los genera y los ve (`/reportes/`). Los datos se calculan al abrir el reporte, con la información actual.
 
-| Reporte | Qué cuenta | Fuente | Gráfico |
-|---|---|---|---|
-| Ítems más prestados | Préstamos **entregados** en el periodo, por ítem. | Circulación + Catálogo | Barras |
-| Usuarios más activos | Préstamos por solicitante, con cuántos devolvió a tiempo y con atraso. | Circulación + Identidad | Barras |
-| Tasa de devolución a tiempo | *Devueltos a tiempo ÷ (a tiempo + con atraso)*. No cuentan los que siguen en curso ni los cerrados por pérdida. | Circulación | Dona |
-| Ítems perdidos o dañados | Casos de pérdida (con el **ítem** perdido) **más** ítems dañados (registros `ITEM_DANIADO` sobre un `Item`). | Pérdidas + Circulación + Auditoría + Catálogo | Dona |
-| Sanciones por periodo | Sanciones aplicadas, por tipo, cuántas siguen vigentes, con el **nombre** del sancionado y de quien la aplicó. | Sanciones + Identidad | Dona |
+| Reporte | Qué cuenta | Fuente |
+|---|---|---|
+| Ítems más prestados | Préstamos **entregados** en el periodo, por ítem. | Circulación + Catálogo |
+| Usuarios más activos | Préstamos por solicitante, con cuántos devolvió a tiempo y con atraso. | Circulación + Identidad |
+| Tasa de devolución a tiempo | *Devueltos a tiempo ÷ (a tiempo + con atraso)*. No cuentan los que siguen en curso ni los cerrados por pérdida. | Circulación |
+| Ítems perdidos o dañados | Casos de pérdida (con el **ítem** perdido) **más** ítems dañados (registros `ITEM_DANIADO` sobre un `Item`). | Pérdidas + Circulación + Auditoría + Catálogo |
+| Sanciones por periodo | Sanciones aplicadas, por tipo, cuántas siguen vigentes, con el **nombre** del sancionado y de quien la aplicó. | Sanciones + Identidad |
 
 ### Reglas
 
@@ -106,10 +106,10 @@ los genera y los ve (`/reportes/`). Los datos se calculan al abrir el reporte, c
 
 | Capa | Archivo |
 |---|---|
-| Dominio | `dominio/models.py`, `dominio/datos.py` (`DatosReporte`, `Porcentaje`, `Soles`, `Grafico`, `como_texto`), `dominio/fuentes.py` (qué datos necesita de otros módulos) |
+| Dominio | `dominio/models.py`, `dominio/datos.py` (`DatosReporte`, `Porcentaje`, `Soles`, `como_texto`), `dominio/fuentes.py` (qué datos necesita de otros módulos) |
 | Aplicación | `aplicacion/servicios.py` (el cálculo de los 5 reportes, auditoría de descargas) |
-| Infraestructura | `infraestructura/fuente_datos.py` (de dónde los lee), `exportador_excel_pdf.py` (openpyxl y reportlab, con gráfico) |
-| Presentación | `views.py`, `templates/reportes/` (gráfico con Chart.js y atajos de periodo), `urls.py` |
+| Infraestructura | `infraestructura/fuente_datos.py` (de dónde los lee), `exportador_excel_pdf.py` (openpyxl y reportlab) |
+| Presentación | `views.py`, `templates/reportes/` (atajos de periodo), `urls.py` |
 
 Tabla: `reportes_reporte` (`tipo`, `periodo_inicio`, `periodo_fin`, `generado_por_id`). **No guarda resultados.**
 
@@ -134,7 +134,7 @@ LIMIT 15;
 | `auditoria/tests/test_auditoria.py` | Un solo `INSERT` por registro, permisos por rol, filtros. |
 | `auditoria/tests/test_vocabulario_y_pantalla.py` | Vocabulario de acciones, motivo obligatorio, nombres de actores, filtros y paginación. |
 | `auditoria/tests/test_cobertura.py` | Catálogo y Reservas dejan su auditoría; **devolución dañada → bitácora → reporte**. |
-| `reportes/tests/test_reportes.py` | Los 5 reportes, Excel y PDF (tipos de celda, escape del PDF, sello), lista completa, una sola consulta de ítems, auditoría de descargas y eliminación, validación del periodo, gráfico, permisos. |
+| `reportes/tests/test_reportes.py` | Los 5 reportes, Excel y PDF (tipos de celda, escape del PDF, sello), lista completa, una sola consulta de ítems, auditoría de descargas y eliminación, validación del periodo, permisos. |
 
 Ejecutar: `python manage.py test apps.auditoria apps.reportes`
 
@@ -143,5 +143,3 @@ Ejecutar: `python manage.py test apps.auditoria apps.reportes`
 - La devolución dañada audita el **daño** como "Sistema" (lo dispara Catálogo sin saber quién devolvió); quien hizo la
   devolución sí queda en el registro `DEVOLUCION_PRESTAMO`. Para atribuirlo, Circulación podría pasar su `encargado_id`
   a `marcar_daniado(..., actor_id=...)` (hoy sus pruebas esperan la llamada sin ese parámetro).
-- El gráfico de la pantalla usa Chart.js desde un CDN: sin internet no se dibuja, pero la tabla y las descargas
-  (que llevan su propio gráfico hecho con reportlab) siguen funcionando.

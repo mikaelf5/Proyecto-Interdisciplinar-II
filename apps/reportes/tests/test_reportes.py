@@ -258,7 +258,7 @@ class DatosRevisadosTests(DatosDePrestamosMixin, TestCase):
         self.assertEqual(datos[self.libro.id][:2], ("LIB-001", "Clean Code"))
         self.assertEqual(len(datos), 4)                                         # el borrado también sale
 
-    def test_el_reporte_trae_quien_lo_genero_y_un_grafico(self):                 # H3 + gráficos
+    def test_el_reporte_trae_quien_lo_genero(self):                              # H3
         admin = crear_cuenta(nombres="Ana Admin")
         rep = Reporte.objects.create(tipo=TipoReporte.TASA_DEVOLUCION_A_TIEMPO, generado_por_id=admin.pk,
                                      periodo_inicio=date.today() - timedelta(days=30),
@@ -266,8 +266,6 @@ class DatosRevisadosTests(DatosDePrestamosMixin, TestCase):
         d = self.servicio.generar_datos(rep)
         self.assertEqual(d.generado_por, "Ana Admin")
         self.assertIsNotNone(d.generado_en)
-        self.assertEqual(d.grafico.tipo, "doughnut")
-        self.assertEqual(d.grafico.valores, [2, 2, 1, 1])
 
 
 class VistasRevisadasTests(DatosDePrestamosMixin, TestCase):
@@ -311,15 +309,15 @@ class VistasRevisadasTests(DatosDePrestamosMixin, TestCase):
             self.assertIn(campo, r.context["form"].errors, (inicio, fin))
         self.assertFalse(Reporte.objects.exists())
 
-    def test_detalle_dibuja_el_grafico(self):
+    def test_detalle_muestra_la_tabla_sin_grafico(self):
         self.crear_datos()
         self.client.post(reverse("reportes:crear"), dict(
             tipo="ITEMS_MAS_PRESTADOS", periodo_inicio=(date.today() - timedelta(days=30)).isoformat(),
             periodo_fin=date.today().isoformat()))
         rep = Reporte.objects.get()
         r = self.client.get(reverse("reportes:detalle", args=[rep.pk]))
-        self.assertContains(r, 'id="grafico-reporte"')
-        self.assertContains(r, 'id="datos-grafico"')
+        self.assertNotContains(r, "<canvas")
+        self.assertContains(r, "<table")
         self.assertContains(r, "Pedido por Ana Admin")
 
 

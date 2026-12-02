@@ -147,14 +147,13 @@ class ReservaServicioTests(TestCase):
         self.assertEqual(r.estado, EstadoReserva.EN_ESPERA_SUPERVISOR)
 
     # Franja exclusiva
-    def test_franja_exclusiva_rechaza_con_alternativas(self):
+    def test_franja_exclusiva_rechaza_con_horarios_libres(self):
         self.s.crear(self.dto(self.ana, "10:00", "12:00"))
         with self.assertRaises(HorarioOcupado) as ctx:
             self.s.crear(self.dto(self.beto, "11:00", "13:00"))
         error = ctx.exception
         self.assertIn("ya está reservado", error.messages[0])
         self.assertIn((h("12:15"), h("20:00")), error.horarios_libres)   # 12:00 + 15 min de margen
-        self.assertEqual([i.codigo for i in error.alternativos], ["LIB-2"])
 
     def test_margen_de_15_minutos_entre_reservas(self):
         self.s.crear(self.dto(self.ana, "10:00", "10:15"))

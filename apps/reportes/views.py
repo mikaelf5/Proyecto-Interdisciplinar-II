@@ -78,11 +78,6 @@ class ReporteDetailView(_SoloAdministrador, _ObtenerPorServicio, DetailView):
             ctx["no_disponible"] = str(error)
             return ctx
         ctx["datos"] = datos
-        if datos.grafico and any(datos.grafico.valores):
-            ctx["grafico"] = {
-                "tipo": datos.grafico.tipo, "titulo": datos.grafico.titulo,
-                "etiquetas": datos.grafico.etiquetas, "valores": datos.grafico.valores,
-            }
         return ctx
 
 

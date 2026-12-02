@@ -28,15 +28,19 @@ class EtiquetasTests(SimpleTestCase):
         self.assertEqual(calcular_etiqueta(False, None, 5, 5), EtiquetaEstado.FRECUENTE)
         self.assertEqual(calcular_etiqueta(False, None, 9, 5), EtiquetaEstado.FRECUENTE)
 
-    def test_sancion_activa_es_sancionado(self):
-        for tipo in ("OBSERVACION", "SUSPENSION_TEMPORAL"):
-            self.assertEqual(calcular_etiqueta(True, tipo, 0, 5), EtiquetaEstado.SANCIONADO)
+    def test_suspension_activa_es_sancionado(self):
+        self.assertEqual(calcular_etiqueta(True, "SUSPENSION_TEMPORAL", 0, 5), EtiquetaEstado.SANCIONADO)
+
+    def test_observacion_es_solo_advertencia(self):
+        """La observación no cambia la etiqueta: el solicitante sigue NUEVO o FRECUENTE."""
+        self.assertEqual(calcular_etiqueta(True, "OBSERVACION", 0, 5), EtiquetaEstado.NUEVO)
+        self.assertEqual(calcular_etiqueta(True, "OBSERVACION", 20, 5), EtiquetaEstado.FRECUENTE)
 
     def test_baneo_es_baneado(self):
         self.assertEqual(calcular_etiqueta(True, "BANEO", 0, 5), EtiquetaEstado.BANEADO)
 
     def test_la_sancion_pesa_mas_que_ser_frecuente(self):
-        self.assertEqual(calcular_etiqueta(True, "OBSERVACION", 20, 5), EtiquetaEstado.SANCIONADO)
+        self.assertEqual(calcular_etiqueta(True, "SUSPENSION_TEMPORAL", 20, 5), EtiquetaEstado.SANCIONADO)
         self.assertEqual(calcular_etiqueta(True, "BANEO", 20, 5), EtiquetaEstado.BANEADO)
 
     def test_umbral_cero_desactiva_frecuente(self):

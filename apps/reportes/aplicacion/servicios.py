@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.auditoria.models import TipoAccion
 from apps.common.choices import EstadoPrestamo
 from apps.reportes.dominio.datos import (
-    DatosReporte, Grafico, Porcentaje, ReporteNoDisponible, Soles,
+    DatosReporte, Porcentaje, ReporteNoDisponible, Soles,
 )
 from apps.reportes.dominio.exportador import CONTENT_TYPES, EXTENSIONES, FORMATOS
 from apps.reportes.dominio.models import TipoReporte
@@ -19,7 +19,6 @@ from apps.sanciones.models import TipoSancion
 from apps.sanciones.servicios import estado_de
 
 TOP = 15              # filas de los rankings EN PANTALLA (la descarga trae la lista completa)
-TOP_GRAFICO = 10      # barras del gráfico
 
 # Reportes que se calculan solo con datos de Sanciones y Pérdidas.
 TIPOS_BASICOS = {
@@ -86,7 +85,6 @@ def _items_mas_prestados(reporte, prestamos, items, limite=TOP):
     for n, item_id in enumerate(ranking, start=1):
         codigo, nombre, categoria = datos_item(item_id)
         filas.append([n, codigo, nombre, categoria, conteo[item_id]])
-    top = filas[:TOP_GRAFICO]
     return DatosReporte(
         titulo="Ítems más prestados",
         subtitulo=_periodo(reporte) + _alcance(limite, "más prestados"),
@@ -95,8 +93,6 @@ def _items_mas_prestados(reporte, prestamos, items, limite=TOP):
         columnas=["N.º", "Código", "Ítem", "Categoría", "Préstamos"],
         filas=filas,
         total_filas=len(conteo),
-        grafico=Grafico("bar", "Préstamos por ítem",
-                        [f"{f[1]} · {f[2]}" for f in top], [f[4] for f in top]),
     )
 
 
@@ -118,7 +114,6 @@ def _usuarios_mas_activos(reporte, prestamos, nombres, ahora, limite=TOP):
         [n, nombre(u), total[u], a_tiempo[u], con_atraso[u]]
         for n, u in enumerate(ranking, start=1)
     ]
-    top = filas[:TOP_GRAFICO]
     return DatosReporte(
         titulo="Usuarios más activos",
         subtitulo=_periodo(reporte) + _alcance(limite, "con más préstamos"),
@@ -127,8 +122,6 @@ def _usuarios_mas_activos(reporte, prestamos, nombres, ahora, limite=TOP):
         columnas=["N.º", "Solicitante", "Préstamos", "Devueltos a tiempo", "Con atraso"],
         filas=filas,
         total_filas=len(total),
-        grafico=Grafico("bar", "Préstamos por solicitante",
-                        [f[1] for f in top], [f[2] for f in top]),
     )
 
 
@@ -170,11 +163,6 @@ def _tasa_devolucion(reporte, prestamos, nombres, items, ahora):
         ],
         columnas=["Entrega", "Vencimiento", "Devolución", "Solicitante", "Ítem", "Resultado"],
         filas=filas,
-        grafico=Grafico(
-            "doughnut", "Resultado de los préstamos",
-            ["A tiempo", "Con atraso", "En curso", "Cerrados por pérdida"],
-            [cuenta["a_tiempo"], cuenta["con_atraso"], cuenta["en_curso"], cuenta["perdido"]],
-        ),
     )
 
 
@@ -209,9 +197,6 @@ def _sanciones_por_periodo(reporte, sanciones, nombres=None):
         columnas=["Fecha inicio", "Solicitante", "Tipo", "Motivo", "Duración (días)", "Estado",
                   "Aplicada por"],
         filas=filas,
-        grafico=Grafico("doughnut", "Sanciones por tipo",
-                        [label for _, label in TipoSancion.choices],
-                        [por_tipo[valor] for valor, _ in TipoSancion.choices]),
     )
 
 
@@ -257,7 +242,6 @@ def _perdidas_por_periodo(reporte, casos, danios=(), nombres=None, items=None, i
         resumen=resumen,
         columnas=["Fecha", "Tipo", "Referencia", "Persona", "Detalle", "Costo estimado"],
         filas=filas,
-        grafico=Grafico("doughnut", "Pérdidas y daños", ["Pérdidas", "Daños"], [len(casos), len(danios)]),
     )
 
 

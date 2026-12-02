@@ -32,15 +32,6 @@ class Soles:
 
 
 @dataclass
-class Grafico:
-    """Datos para dibujar un gráfico simple: barras ('bar') o dona ('doughnut')."""
-    tipo: str
-    titulo: str
-    etiquetas: list
-    valores: list
-
-
-@dataclass
 class Seccion:
     """Una tabla con título dentro de un historial (préstamos, sanciones, pérdidas...)."""
     titulo: str
@@ -60,7 +51,6 @@ class DatosReporte:
     resumen: list = field(default_factory=list)   # [(etiqueta, valor), ...]
     columnas: list = field(default_factory=list)
     filas: list = field(default_factory=list)     # lista de listas de valores
-    grafico: Optional[Grafico] = None
     total_filas: Optional[int] = None   # filas que habría sin recortar (rankings)
     generado_por: str = ""
     generado_en: Optional[datetime] = None

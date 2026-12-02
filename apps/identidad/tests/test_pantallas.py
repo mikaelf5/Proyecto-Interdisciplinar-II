@@ -214,7 +214,7 @@ class EtiquetasIntegracionTests(TestCase):
         self.assertEqual(self.ana.perfil.etiqueta, EtiquetaEstado.BANEADO)
 
     def test_comando_actualizar_etiquetas(self):
-        self.sancionar(TipoSancion.OBSERVACION)
+        self.sancionar(TipoSancion.SUSPENSION_TEMPORAL, duracion_dias=3)
         call_command("actualizar_etiquetas", stdout=open(os.devnull, "w"))
         self.ana.perfil.refresh_from_db()
         self.assertEqual(self.ana.perfil.etiqueta, EtiquetaEstado.SANCIONADO)
