@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.circulacion.models import Solicitud
+from apps.common.choices import TipoGarantia
 
 
 class SolicitudForm(forms.ModelForm):
@@ -30,14 +31,10 @@ class SolicitudForm(forms.ModelForm):
 
 class EntregaPrestamoForm(forms.Form):
 
-    TIPOS_GARANTIA = [
-        ("DNI", "DNI"),
-        ("TARJETA", "Tarjeta"),
-        ("OTRO", "Otro"),
-    ]
-
+    # Las opciones salen de la fuente única (apps/common/choices.py), la misma
+    # que valida registrar_entrega() y guarda el modelo Prestamo.
     garantia_tipo = forms.ChoiceField(
-        choices=TIPOS_GARANTIA,
+        choices=TipoGarantia.choices,
         label="Tipo de garantía"
     )
 
