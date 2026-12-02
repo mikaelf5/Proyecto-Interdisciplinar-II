@@ -26,7 +26,6 @@ class PrestamoRestriccionesTest(TestCase):
             "reserva_id": uuid.uuid4(),
             "encargado_entrega_id": uuid.uuid4(),
             "garantia_tipo": TipoGarantia.DNI,
-            "terminos_aceptados": True,
             "fecha_entrega": ahora,
             "fecha_vencimiento": ahora + timedelta(days=1),
         }
@@ -56,7 +55,6 @@ class PrestamoRestriccionesTest(TestCase):
             "reserva_id": uuid.uuid4(),
             "encargado_entrega_id": uuid.uuid4(),
             "garantia_tipo": TipoGarantia.DNI,
-            "terminos_aceptados": True,
             "fecha_entrega": ahora,
             "fecha_vencimiento": ahora + timedelta(days=1),
         }
@@ -902,7 +900,41 @@ class EntregaPrestamoFormGarantiaTest(TestCase):
         form = EntregaPrestamoForm(data={
             "garantia_tipo": TipoGarantia.CARNE_UNIVERSITARIO,
             "garantia_detalle": "",
-            "terminos_aceptados": True,
             "descripcion_condicion": "Buen estado.",
         })
         self.assertTrue(form.is_valid(), form.errors)
+
+    def _datos_entrega(self, **cambios):
+        return {
+            "garantia_tipo": TipoGarantia.DNI,
+            "garantia_detalle": "",
+            "descripcion_condicion": "Buen estado.",
+            **cambios,
+        }
+
+    def test_detalle_dice_que_pedir_en_un_texto_de_ayuda_visible(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        campo = EntregaPrestamoForm().fields["garantia_detalle"]
+        self.assertIn("Obligatorio si eligió «Otro»", campo.help_text)
+        self.assertIn("número", campo.help_text)
+
+    def test_otro_sin_detalle_marca_el_error_en_el_campo(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        form = EntregaPrestamoForm(data=self._datos_entrega(garantia_tipo=TipoGarantia.OTRO))
+        self.assertFalse(form.is_valid())
+        self.assertIn("garantia_detalle", form.errors)
+
+    def test_otro_con_detalle_es_valido(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        form = EntregaPrestamoForm(data=self._datos_entrega(
+            garantia_tipo=TipoGarantia.OTRO,
+            garantia_detalle="Licencia de conducir N.º Q12345678",
+        ))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["garantia_detalle"], "Licencia de conducir N.º Q12345678")
+
+    def test_con_dni_se_descarta_el_detalle(self):
+        from apps.circulacion.presentacion.forms import EntregaPrestamoForm
+        form = EntregaPrestamoForm(data=self._datos_entrega(garantia_detalle="texto suelto"))
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["garantia_detalle"], "")

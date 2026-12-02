@@ -45,7 +45,7 @@
                 {% endif %}
 
                 {% for field in form %}
-                    <div class="mb-3">
+                    <div class="mb-3" id="campo-{{ field.name }}">
                         <label for="{{ field.id_for_label }}" class="form-label">
                             {{ field.label }}
                         </label>
@@ -78,6 +78,22 @@
                 </div>
 
             </form>
+
+            <script>
+            (function () {
+                // El detalle solo se pide con «Otro»; con DNI o carné se oculta.
+                const tipo = document.getElementById("{{ form.garantia_tipo.id_for_label }}");
+                const campo = document.getElementById("campo-garantia_detalle");
+                const detalle = document.getElementById("{{ form.garantia_detalle.id_for_label }}");
+                function actualizar() {
+                    const esOtro = tipo.value === "OTRO";
+                    campo.hidden = !esOtro;
+                    detalle.required = esOtro;
+                }
+                tipo.addEventListener("change", actualizar);
+                actualizar();
+            })();
+            </script>
 
         </div>
     </div>
