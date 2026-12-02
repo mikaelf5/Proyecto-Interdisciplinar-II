@@ -26,6 +26,7 @@ class PrestamoRestriccionesTest(TestCase):
             "reserva_id": uuid.uuid4(),
             "encargado_entrega_id": uuid.uuid4(),
             "garantia_tipo": TipoGarantia.DNI,
+            "terminos_aceptados": True,
             "fecha_entrega": ahora,
             "fecha_vencimiento": ahora + timedelta(days=1),
         }
@@ -55,6 +56,7 @@ class PrestamoRestriccionesTest(TestCase):
             "reserva_id": uuid.uuid4(),
             "encargado_entrega_id": uuid.uuid4(),
             "garantia_tipo": TipoGarantia.DNI,
+            "terminos_aceptados": True,
             "fecha_entrega": ahora,
             "fecha_vencimiento": ahora + timedelta(days=1),
         }
@@ -900,6 +902,7 @@ class EntregaPrestamoFormGarantiaTest(TestCase):
         form = EntregaPrestamoForm(data={
             "garantia_tipo": TipoGarantia.CARNE_UNIVERSITARIO,
             "garantia_detalle": "",
+            "terminos_aceptados": True,
             "descripcion_condicion": "Buen estado.",
         })
         self.assertTrue(form.is_valid(), form.errors)
