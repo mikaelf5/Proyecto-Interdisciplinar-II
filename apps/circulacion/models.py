@@ -1,4 +1,4 @@
 """Importaciones de compatibilidad para el descubrimiento de modelos de Django."""
-from .dominio.models import Solicitud, Prestamo
+from .dominio.models import Prestamo
 
-__all__ = ["Solicitud", "Prestamo"]
+__all__ = ["Prestamo"]
